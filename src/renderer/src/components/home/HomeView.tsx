@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { Clapperboard, Settings2, Sparkles } from 'lucide-react'
-import { SearchForm } from './search/SearchForm'
+import { SearchForm } from '../search/SearchForm'
 
 interface HomeViewProps {
   query: string
