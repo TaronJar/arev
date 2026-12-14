@@ -120,7 +120,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
   return (
     <section className="home-screen">
       <header className="home-topbar">
-        <a className="home-brand" href="#" aria-label="Arev, главная">AREV<span>.</span></a>
+        <a className="home-brand" href="#" aria-label="АРЕВ, главная">AREV<span>.</span></a>
         <div className="home-topbar-actions">
           <button
             className="home-settings"
@@ -136,8 +136,8 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
             className="home-settings"
             type="button"
             onClick={onOpenSettings}
-            aria-label="Настройки источника"
-            title="Настройки источника"
+            aria-label="Настройки"
+            title="Настройки"
           >
             <Settings2 size={19} />
           </button>
@@ -148,7 +148,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
         {error && (
           <div className="tmdb-error" role="alert">
             <p>{error}</p>
-            <button type="button" onClick={() => void loadHome(true)}>Повторить</button>
+            <button type="button" onClick={() => void loadHome(true)}>Попробовать снова</button>
           </div>
         )}
         {home && (
@@ -156,7 +156,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
             {home.rows.map((row) => <MediaRow row={row} key={row.id} />)}
           </div>
         )}
-        {loading && home && <span className="tmdb-refresh-indicator">Обновление каталога…</span>}
+        {loading && home && <span className="tmdb-refresh-indicator">Обновляем каталог…</span>}
       </main>
     </section>
   )
