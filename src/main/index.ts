@@ -39,6 +39,14 @@ function loadJacRedSettings() {
   }
 }
 
+let mpv: Mpv | null = null
+let mainWindow: BrowserWindow | null = null
+let firstFrameLogged = false
+let torrServer: ChildProcess | null = null
+
+const torrServerUrl = 'http://127.0.0.1:8090'
+let torrServerStartup: Promise<void> | null = null
+
 ipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
 
 ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
@@ -110,14 +118,6 @@ ipcMain.handle('jacred:search', (_event, query: unknown) => {
   }
   return searchJacRed(query, jacRedBaseUrl)
 })
-
-let mpv: Mpv | null = null
-let mainWindow: BrowserWindow | null = null
-let firstFrameLogged = false
-let torrServer: ChildProcess | null = null
-
-const torrServerUrl = 'http://127.0.0.1:8090'
-let torrServerStartup: Promise<void> | null = null
 
 async function startTorrServer() {
   const executableName = 'TorrServer-windows-amd64.exe'
