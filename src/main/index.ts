@@ -24,7 +24,7 @@ function normalizeJacRedUrl(value: unknown): string {
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
     throw new TypeError('Используйте корректный HTTP- или HTTPS-адрес без логина и пароля.')
   }
-  return parsed.toString().replace(/\\/+$/, '')
+  return parsed.toString().replace(/\/+$/, '')
 }
 
 function loadJacRedSettings() {
