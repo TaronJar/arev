@@ -257,6 +257,15 @@ export function HomeView() {
     void loadHome()
   }, [])
 
+  useEffect(() => {
+    if (!selected) return
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') closeDetails()
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [selected])
+
   return (
     <section className="home-screen">
       <main className="home-canvas" aria-label="Главная страница Arev">
