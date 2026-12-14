@@ -225,11 +225,13 @@ async function startTorrServer() {
 
   mkdirSync(dataPath, { recursive: true })
 
-  const processPath = process.env.PATH || ''
-  const torrServerEnv = {
-    ...process.env,
-    PATH: ffmpegBinPath + delimiter + processPath
+  const torrServerEnv = { ...process.env }
+  // Windows environment variable names are case-insensitive. Remove the
+  // existing PATH/Path key before adding one combined value.
+  for (const key of Object.keys(torrServerEnv)) {
+    if (key.toLowerCase() === 'path') delete torrServerEnv[key]
   }
+  torrServerEnv.PATH = ffmpegBinPath + delimiter + (process.env.PATH || '')
 
   console.log('[TorrServer] Starting:', executablePath)
   console.log('[TorrServer] FFmpeg tools directory:', ffmpegBinPath)
