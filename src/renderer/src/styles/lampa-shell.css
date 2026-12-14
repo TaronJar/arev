@@ -1,0 +1,121 @@
+/* Unified media-center shell inspired by Lampa's Wrap / Menu / Head / Activity layout */
+.lampa-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+}
+.lampa-sidebar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  width: 224px;
+  min-width: 224px;
+  height: 100%;
+  flex-direction: column;
+  padding: 25px 15px 18px;
+  border-right: 1px solid rgba(255,255,255,.68);
+  background: rgba(255,255,255,.27);
+  backdrop-filter: blur(30px) saturate(145%);
+  -webkit-backdrop-filter: blur(30px) saturate(145%);
+}
+.lampa-brand {
+  align-self: flex-start;
+  margin: 0 0 42px 10px;
+  padding: 0;
+  border: 0;
+  color: #263246;
+  background: transparent;
+  font: 800 27px 'Segoe UI Variable Display','Segoe UI',sans-serif;
+  letter-spacing: -1.8px;
+  cursor: pointer;
+}
+.lampa-brand span { color: var(--accent); }
+.lampa-nav-group { display: flex; flex-direction: column; gap: 5px; }
+.lampa-nav-caption {
+  margin: 0 10px 10px;
+  color: #99a4b3;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.45px;
+}
+.lampa-nav-item {
+  display: flex;
+  width: 100%;
+  min-height: 43px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #68778d;
+  background: transparent;
+  font: 550 12px 'Segoe UI Variable','Segoe UI',sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+.lampa-nav-item svg { flex: 0 0 auto; stroke-width: 1.8; }
+.lampa-nav-item:hover:not(.is-muted) {
+  color: #344258;
+  background: rgba(255,255,255,.48);
+}
+.lampa-nav-item.active {
+  border-color: rgba(255,255,255,.72);
+  color: #c33d49;
+  background: rgba(255,255,255,.62);
+  box-shadow: 0 5px 16px rgba(45,61,86,.055);
+}
+.lampa-nav-item.is-muted { opacity: .42; cursor: default; }
+.lampa-sidebar-bottom { display: flex; flex-direction: column; gap: 13px; margin-top: auto; }
+.lampa-version { padding: 0 12px; color: #a1abba; font-size: 8px; font-weight: 700; letter-spacing: 1.35px; }
+.lampa-main { display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; }
+.lampa-head {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  height: 66px;
+  min-height: 66px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(24px,3vw,44px);
+  border-bottom: 1px solid rgba(255,255,255,.68);
+  background: rgba(255,255,255,.25);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+.lampa-head-title { color: #344258; font-size: 15px; font-weight: 700; letter-spacing: -.25px; }
+.lampa-head-caption { color: #9aa5b4; font-size: 8px; font-weight: 750; letter-spacing: 1.5px; }
+.lampa-content { position: relative; min-width: 0; min-height: 0; flex: 1; overflow: hidden; }
+.lampa-content > .home-screen { display: flex; width: 100%; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.lampa-content .home-canvas { min-height: 0; flex: 1; overflow: auto; padding-top: 30px; }
+.lampa-content > .search-view { width: 100%; height: 100%; max-width: none; min-height: 0; overflow: hidden; padding: 0; }
+.lampa-content .catalog-workspace { height: 100%; min-height: 0; grid-template-columns: 220px minmax(0,1fr); gap: 0; }
+.lampa-content .media-info-panel { padding: 28px 22px; }
+.lampa-content .catalog-main { min-height: 0; padding: 25px clamp(22px,3vw,42px); overflow: hidden; }
+.lampa-content .catalog-main > .results-section { min-height: 0; }
+.lampa-content .catalog-main > .results-section > .catalog-results { min-height: 0; }
+.lampa-content .catalog-scroll { min-height: 0; }
+.lampa-content .tmdb-row-scroller { scrollbar-color: rgba(112,129,153,.34) transparent; }
+@media (max-width: 900px) {
+  .lampa-sidebar { width: 190px; min-width: 190px; padding-inline: 12px; }
+  .lampa-content .catalog-workspace { grid-template-columns: 175px minmax(0,1fr); }
+  .lampa-content .media-info-panel { padding-inline: 17px; }
+  .lampa-content .catalog-main { padding-inline: 20px; }
+}
+@media (max-width: 640px) {
+  .lampa-sidebar { width: 64px; min-width: 64px; align-items: center; padding: 16px 7px; }
+  .lampa-brand { margin: 0 0 32px; font-size: 19px; letter-spacing: -1.2px; }
+  .lampa-nav-caption, .lampa-nav-item span, .lampa-version { display: none; }
+  .lampa-nav-item { width: 46px; min-height: 46px; justify-content: center; padding: 0; }
+  .lampa-nav-item svg { width: 19px; height: 19px; }
+  .lampa-sidebar-bottom { align-items: center; }
+  .lampa-head { height: 58px; min-height: 58px; padding-inline: 17px; }
+  .lampa-head-title { font-size: 13px; }
+  .lampa-content .home-canvas { padding-top: 22px; }
+  .lampa-content .catalog-workspace { display: flex; height: 100%; flex-direction: column; }
+  .lampa-content .media-info-panel { display: none; }
+  .lampa-content .catalog-main { min-height: 0; flex: 1; padding: 15px 14px; }
+}
