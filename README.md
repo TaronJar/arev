@@ -1,8 +1,8 @@
 # Arev
 
-A Windows desktop application for discovering movies and series through TMDB and finding torrent releases for streaming.
+Настольное приложение для Windows: каталог фильмов и сериалов через TMDB, поиск раздач и потоковое воспроизведение.
 
-## Stack
+## Технологии
 
 - Electron
 - React
@@ -11,26 +11,26 @@ A Windows desktop application for discovering movies and series through TMDB and
 - TMDB catalog via Lampa's publicly reachable TMDB proxy and image mirrors
 - JacRed, TorrServer and mpv integrations
 
-## Requirements
+## Требования
 
 - Node.js 20.19+ (or a compatible newer LTS release)
 - npm
 
-## Development
+## Разработка
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Production build
+## Сборка приложения
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Acknowledgements
+## Благодарности
 
 - [Lampa](https://github.com/yumata/lampa-source) for the TMDB proxy and image-mirror approach used by the catalog integration.
 
