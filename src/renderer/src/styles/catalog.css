@@ -29,6 +29,7 @@
   background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.022));
   outline: 2px solid transparent;
   outline-offset: 4px;
+  cursor: pointer;
   transition: background .18s ease, outline-color .18s ease;
 }
 .torrent-card:hover {
