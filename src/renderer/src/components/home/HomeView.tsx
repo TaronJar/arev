@@ -153,6 +153,7 @@ export default function HomeView() {
   const [search, setSearch] = useState('')
   const [searchFocused, setSearchFocused] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [heroIndex, setHeroIndex] = useState(0)
   const [heroHovered, setHeroHovered] = useState(false)
   const [previousHeroIndex, setPreviousHeroIndex] = useState<number | null>(null)
@@ -195,10 +196,12 @@ export default function HomeView() {
   }, [])
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
+    const container = scrollContainerRef.current
+    if (!container) return
+    const onScroll = () => setScrolled(container.scrollTop > 24)
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    container.addEventListener('scroll', onScroll, { passive: true })
+    return () => container.removeEventListener('scroll', onScroll)
   }, [])
 
   const shelves = useMemo<Shelf[]>(() => {
@@ -379,11 +382,12 @@ export default function HomeView() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeDetails()
     }
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const scrollContainer = scrollContainerRef.current
+    const previousOverflow = scrollContainer?.style.overflowY ?? ''
+    if (scrollContainer) scrollContainer.style.overflowY = 'hidden'
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = previousOverflow
+      if (scrollContainer) scrollContainer.style.overflowY = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
       if (detailsCloseTimer.current !== null) {
         window.clearTimeout(detailsCloseTimer.current)
@@ -416,6 +420,7 @@ export default function HomeView() {
         </div>
       </header>
 
+      <div className="app-scroll-container" ref={scrollContainerRef}>
       <main>
         {loading && !data ? (
           <>
@@ -494,6 +499,7 @@ export default function HomeView() {
           </>
         )}
       </main>
+      </div>
 
       {selected && (
         <div
