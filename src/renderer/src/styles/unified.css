@@ -451,3 +451,28 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+
+
+/* The selected ambient color belongs to the app root, not a pseudo-element */
+.app-shell {
+  background: var(--ambient-base, #e8e8e6) !important;
+}
+.app-shell::before {
+  content: none !important;
+  display: none !important;
+}
+.lampa-shell,
+.lampa-main,
+.lampa-content,
+.home-screen,
+.home-canvas,
+.tmdb-home-rows,
+.tmdb-row,
+.tmdb-row-scroller {
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
