@@ -298,3 +298,54 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
 @media (max-width: 420px) {
   .ambient-theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+
+/* Borderless ambient glass: surfaces blend into one continuous canvas */
+.topbar,
+.home-topbar,
+.lampa-head,
+.lampa-sidebar,
+.media-info-panel,
+.media-artwork,
+.torrent-card,
+.filters-panel,
+.filter-drawer,
+.filter-tiles,
+.filter-chips,
+.filter-category-list,
+[role="dialog"],
+[data-radix-select-content],
+.search-input-wrap,
+.catalog-sort-control,
+.filter-trigger,
+.tmdb-poster,
+.tmdb-back-button,
+.home-settings {
+  border-color: transparent !important;
+}
+.topbar,
+.home-topbar,
+.lampa-head,
+.lampa-sidebar,
+.media-info-panel {
+  border: 0 !important;
+  background: rgba(255,255,255,.10);
+  box-shadow: none;
+}
+.lampa-sidebar { background: rgba(255,255,255,.08); }
+.lampa-head { background: rgba(255,255,255,.08); }
+.media-info-panel { background: transparent; }
+.torrent-card,
+.filters-panel,
+.filter-drawer,
+.filter-tiles,
+.filter-chips,
+.filter-category-list,
+[role="dialog"],
+[data-radix-select-content] {
+  border: 0 !important;
+}
+.tmdb-poster,
+.media-artwork {
+  border: 0 !important;
+}
