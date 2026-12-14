@@ -1,5 +1,5 @@
 import type { TorrentResult } from '../../shared/jacred'
-import type { TmdbDetails, TmdbHomeData } from '../../shared/tmdb'
+import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../shared/tmdb'
 
 export interface PlayerStatsSnapshot {
   video: { codec: unknown; decoder: unknown; width: unknown; height: unknown; fps: unknown; bitrate: unknown; pixelFormat: unknown; primaries: unknown; transfer: unknown; matrix: unknown }
@@ -19,6 +19,7 @@ declare global {
       closeWindow: () => Promise<void>
       getTmdbHome: (forceRefresh?: boolean) => Promise<TmdbHomeData>
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
+      getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbMedia[]>
       searchTorrents: (query: string) => Promise<TorrentResult[]>
       getJacRedSettings: () => Promise<{ baseUrl: string }>
       saveJacRedSettings: (url: string) => Promise<{ baseUrl: string }>
