@@ -3,7 +3,6 @@ import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
-  ChevronLeft as HeroChevronLeft,
   Info,
   LoaderCircle,
   Play,
@@ -354,7 +353,7 @@ export default function HomeView() {
               {heroSlides.length > 1 && (
                 <>
                   <button className="hero__arrow hero__arrow--left" aria-label="Предыдущий слайд" onClick={() => changeHero((activeHeroIndex - 1 + heroSlides.length) % heroSlides.length)}>
-                    <HeroChevronLeft size={23} />
+                    <ChevronLeft size={23} />
                   </button>
                   <button className="hero__arrow hero__arrow--right" aria-label="Следующий слайд" onClick={() => changeHero((activeHeroIndex + 1) % heroSlides.length)}>
                     <ChevronRight size={23} />
@@ -368,7 +367,6 @@ export default function HomeView() {
                         aria-current={index === activeHeroIndex ? 'true' : undefined}
                         onClick={() => changeHero(index)}
                       >
-                        {index === activeHeroIndex && <span className="hero__indicator-progress" />}
                       </button>
                     ))}
                   </div>
