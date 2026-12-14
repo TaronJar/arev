@@ -28,6 +28,20 @@ function mediaYear(media: TmdbMedia): string {
   return date ? date.slice(0, 4) : ''
 }
 
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    Released: 'Вышел',
+    'Returning Series': 'Выходит',
+    Ended: 'Завершён',
+    Canceled: 'Отменён',
+    'In Production': 'В производстве',
+    Planned: 'Запланирован',
+    Pilot: 'Пилот',
+    'Post Production': 'Постпродакшн'
+  }
+  return labels[status] || status
+}
+
 function Poster({ media }: { media: TmdbMedia }) {
   const [mirrorIndex, setMirrorIndex] = useState(0)
   const [failed, setFailed] = useState(false)
@@ -179,7 +193,7 @@ function DetailView({
             ) : (
               <p className="tmdb-detail-overview">{details?.overview || media.overview || 'Описание пока недоступно.'}</p>
             )}
-            {details?.status && <p className="tmdb-detail-status">Статус: {details.status}</p>}
+            {details?.status && <p className="tmdb-detail-status">Статус: {statusLabel(details.status)}</p>}
           </div>
         </div>
       </div>
