@@ -7,7 +7,10 @@ import {
   LoaderCircle,
   Play,
   Search,
-  X
+  X,
+  Minus,
+  Square,
+  X as CloseIcon
 } from 'lucide-react'
 import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
 import './home.css'
@@ -243,6 +246,11 @@ export default function HomeView() {
             <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск" aria-label="Поиск фильмов" />
             {search && <button aria-label="Очистить поиск" onClick={() => setSearch('')}><X size={16} /></button>}
           </label>
+          <div className="window-controls" aria-label="Управление окном">
+            <button onClick={() => window.arev.minimizeWindow()} aria-label="Свернуть"><Minus size={15} /></button>
+            <button onClick={() => window.arev.toggleMaximizeWindow()} aria-label="Развернуть или восстановить"><Square size={12} /></button>
+            <button className="window-controls__close" onClick={() => window.arev.closeWindow()} aria-label="Закрыть"><CloseIcon size={15} /></button>
+          </div>
         </div>
       </header>
 
