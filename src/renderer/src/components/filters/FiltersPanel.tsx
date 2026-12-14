@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FilterOptions, FilterState, SortMode } from '../../types/catalog'
+import type { FilterOptions, FilterState } from '../../types/catalog'
 
 interface FiltersPanelProps {
   open: boolean
@@ -10,7 +10,7 @@ interface FiltersPanelProps {
   onClose: () => void
 }
 
-type CategoryKey = 'qualities' | 'voices' | 'videoTypes' | 'contentTypes' | 'trackers' | 'sortMode'
+type CategoryKey = 'qualities' | 'voices' | 'videoTypes' | 'contentTypes' | 'trackers'
 
 function formatContentType(value: string): string {
   const normalized = value.trim().toLocaleLowerCase('ru')
@@ -74,10 +74,9 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
     { key: 'voices', title: 'Озвучка', description: 'Язык и студия', icon: '♫', count: options.voices.length, summary: filters.voices.join(', ') },
     { key: 'videoTypes', title: 'Тип видео', description: 'Формат релиза', icon: '▤', count: options.videoTypes.length, summary: filters.videoTypes.join(', ') },
     { key: 'contentTypes', title: 'Тип контента', description: 'Категория раздачи', icon: '▣', count: options.contentTypes.length, summary: filters.contentTypes.map(formatContentType).join(', ') },
-    { key: 'trackers', title: 'Трекеры', description: 'Источник раздачи', icon: '◎', count: options.trackers.length, summary: filters.trackers.join(', ') },
-    { key: 'sortMode', title: 'Сортировка', description: 'Порядок результатов', icon: '⇅', count: 1, summary: filters.sortMode === 'seeders' ? 'Больше сидов' : filters.sortMode === 'size' ? 'Больший размер' : 'Выше качество' }
+    { key: 'trackers', title: 'Трекеры', description: 'Источник раздачи', icon: '◎', count: options.trackers.length, summary: filters.trackers.join(', ') }
   ]
-  const categories = categoryItems.filter((category) => category.key === 'sortMode' || category.count > 0)
+  const categories = categoryItems.filter((category) => category.count > 0)
 
   const currentCategory = categories.find((category) => category.key === activeCategory)
   const hasActiveFilters = filters.qualities.length > 0 || filters.voices.length > 0 || filters.videoTypes.length > 0 || filters.contentTypes.length > 0 || filters.trackers.length > 0 || filters.sortMode !== 'seeders'
@@ -132,15 +131,6 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
               {activeCategory === 'trackers' && <div className="filter-chips">{options.trackers.map((value) =>
                 <button type="button" className={filters.trackers.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.trackers, 'trackers')}>{value}</button>
               )}</div>}
-              {activeCategory === 'sortMode' && (
-                <label className="filter-field-label">Сортировать результаты
-                  <select className="sort-select" value={filters.sortMode} onChange={(event) => onChange('sortMode', event.target.value as SortMode)}>
-                    <option value="seeders">Сначала больше сидов</option>
-                    <option value="size">Сначала больший размер</option>
-                    <option value="quality">Сначала выше качество</option>
-                  </select>
-                </label>
-              )}
             </div>
           )}
         </div>
