@@ -14,7 +14,6 @@ const initialFilters: FilterState = {
   videoTypes: [],
   contentTypes: [],
   trackers: [],
-  minimumSeeders: '0',
   sortMode: 'seeders'
 }
 
@@ -51,7 +50,7 @@ export default function App() {
 
   const filterOptions = useMemo(() => getFilterOptions(results), [results])
   const filteredResults = useMemo(() => filterTorrents(results, filters), [results, filters])
-  const activeFilterCount = filters.qualities.length + filters.voices.length + filters.videoTypes.length + filters.contentTypes.length + filters.trackers.length + (Number(filters.minimumSeeders) > 0 ? 1 : 0)
+  const activeFilterCount = filters.qualities.length + filters.voices.length + filters.videoTypes.length + filters.contentTypes.length + filters.trackers.length
 
   function updateFilter<K extends keyof FilterState>(key: K, value: FilterState[K]) {
     setFilters((current) => ({ ...current, [key]: value }))
