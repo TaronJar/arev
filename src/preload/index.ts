@@ -1,6 +1,6 @@
 import { contextBridge, sharedTexture } from 'electron'
 
-sharedTexture.setSharedTextureReceiver(({ importedSharedTexture }, width: number, height: number) => {
+sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, width: number, height: number) => {
   const videoFrame = importedSharedTexture.getVideoFrame()
 
   try {
