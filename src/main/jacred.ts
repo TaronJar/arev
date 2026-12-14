@@ -54,7 +54,7 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
     if (response.status === 401) {
       throw new Error('JacRed отклонил запрос. Проверьте API-ключ AREV_JACRED_API_KEY.')
     }
-    throw new Error(\`JacRed вернул HTTP \${response.status}.\`)
+    throw new Error(`JacRed вернул HTTP ${response.status}.`)
   }
 
   const payload: unknown = await response.json()
@@ -79,7 +79,7 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
       const infoUrl = asString(item.InfoUrl) || asString(item.Guid) || detailsUrl
 
       return {
-        id: \`\${asString(item.Tracker)}-\${index}-\${title}\`,
+        id: `${asString(item.Tracker)}-${index}-${title}`,
         title,
         tracker: asString(item.Tracker),
         category: asString(item.CategoryDesc),
