@@ -64,11 +64,6 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
       <aside className="filter-drawer" role="dialog" aria-modal="true" aria-labelledby="filter-drawer-title">
         <header className="filter-drawer-header">
           <div className="filter-drawer-heading-content">
-            {activeCategory && (
-              <button className="filter-back-button" type="button" onClick={() => setActiveCategory(null)}>
-                <span aria-hidden="true">‹</span> Все фильтры
-              </button>
-            )}
             <span className="filter-drawer-kicker">НАСТРОЙКИ КАТАЛОГА</span>
             <h2 id="filter-drawer-title">{currentCategory?.title ?? 'Фильтры'}</h2>
             <p>{currentCategory?.description ?? 'Выберите категорию для настройки'}</p>
@@ -76,7 +71,12 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
           <button className="filter-drawer-close" type="button" onClick={onClose} aria-label="Закрыть">×</button>
         </header>
 
-        <div className="filter-drawer-content">
+        <div
+          className="filter-drawer-content"
+          onClick={(event) => {
+            if (activeCategory && event.target === event.currentTarget) setActiveCategory(null)
+          }}
+        >
           {!activeCategory ? (
             <nav className="filter-category-list" aria-label="Категории фильтров">
               {categories.map((category) => (
