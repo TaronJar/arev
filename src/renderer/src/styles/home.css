@@ -143,22 +143,28 @@
   inset: 0 0 auto;
   height: min(72vh, 680px);
   overflow: hidden;
-  background: rgba(255, 255, 255, .12);
+  background: transparent;
 }
 .tmdb-detail-backdrop::after {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, rgba(239,243,249,.82) 0%, rgba(239,243,249,.60) 34%, rgba(239,243,249,.12) 100%),
-    linear-gradient(0deg, rgba(239,243,249,.94) 0%, rgba(237,241,247,.06) 76%);
+  background: linear-gradient(
+    180deg,
+    rgba(17, 35, 62, .02) 0%,
+    rgba(17, 35, 62, .08) 48%,
+    rgba(20, 45, 82, .30) 76%,
+    rgba(20, 45, 82, .68) 100%
+  );
   content: '';
 }
 .tmdb-detail-backdrop img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  opacity: .34;
-  filter: saturate(.78);
+  object-fit: contain;
+  object-position: top center;
+  opacity: .92;
+  filter: saturate(1.04);
 }
 .tmdb-detail-content {
   width: min(1200px, 100%);
@@ -280,5 +286,5 @@
   .tmdb-detail-meta > span:not(:first-child)::before { margin-right: 9px; }
   .tmdb-detail-copy h2 { margin-top: 24px; font-size: 14px; }
   .tmdb-detail-overview { font-size: 12px; line-height: 1.7; }
-  .tmdb-detail-backdrop { height: 540px; }
+  .tmdb-detail-backdrop { height: min(68vh, 540px); }
 }
