@@ -180,6 +180,21 @@ h1 span { color: #d69a57; }
 
 .footer-muted { color: #55545b; }
 
+.video-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  margin-top: 30px;
+  border-radius: 12px;
+  background: #000;
+  object-fit: contain;
+}
+
+.video-canvas[hidden] {
+  display: none;
+}
+
 @media (max-width: 600px) {
   .app-shell { padding: 0 22px; }
   .topbar { height: 68px; }
