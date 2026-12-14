@@ -6,5 +6,7 @@ dist-electron
 .DS_Store
 Thumbs.db
 
-# Local TorrServer binary (downloaded separately)
+# Local runtime binaries (downloaded separately)
 resources/torrserver/TorrServer-windows-amd64.exe
+resources/ffmpeg/bin/*
+!resources/ffmpeg/bin/.gitkeep
