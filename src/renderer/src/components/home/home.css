@@ -39,14 +39,14 @@ button { color: inherit; }
 .search-box input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: #fff; font-size: 13px; }
 .search-box input::placeholder { color: #ccc; }
 .search-box button { display: grid; place-items: center; border: 0; padding: 2px; background: transparent; color: #ddd; cursor: pointer; }
-.hero { position: relative; height: clamp(400px, min(56.25vw, calc((100vh - 60px) * .96)), 780px); min-height: 400px; max-height: 780px; display: flex; align-items: flex-end; padding: 0 4.2vw clamp(44px, 7vh, 82px); overflow: hidden; background-color: #202020; isolation: isolate; }
+.hero { position: relative; height: clamp(340px, min(43vw, calc((100vh - 60px) * .78)), 620px); min-height: 340px; max-height: 620px; display: flex; align-items: flex-end; padding: 0 4.2vw clamp(44px, 7vh, 82px); overflow: hidden; background-color: #202020; isolation: isolate; }
 .hero::before { content: ""; position: absolute; z-index: 0; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(20,20,20,.94) 0%, rgba(20,20,20,.72) 31%, rgba(20,20,20,.12) 72%), linear-gradient(0deg, #141414 0%, rgba(20,20,20,.74) 13%, rgba(20,20,20,.05) 57%); }
 .hero__backdrop { position: absolute; z-index: -2; inset: 0; background-position: center 30%; background-size: cover; background-repeat: no-repeat; }
 .hero__backdrop--incoming { z-index: -1; animation: hero-backdrop-fade .5s ease both; }
 @keyframes hero-backdrop-fade { from { opacity: 0; } to { opacity: 1; } }
 .hero__content { position: relative; z-index: 1; width: min(590px, 62vw); min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 24px; overflow: visible; animation: hero-content-fade .35s ease both; }
 @media (max-height: 760px) {
-  .hero { height: clamp(400px, min(56.25vw, calc((100vh - 60px) * .96)), 620px); min-height: 400px; padding-bottom: 42px; }
+  .hero { height: clamp(320px, min(43vw, calc((100vh - 60px) * .78)), 520px); min-height: 320px; padding-bottom: 34px; }
   .hero__content { padding-top: 12px; }
   .hero h1 { font-size: clamp(34px, 4.4vw, 56px); margin-bottom: 12px; }
   .hero p { font-size: 14px; line-height: 1.45; -webkit-line-clamp: 2; }
@@ -261,3 +261,14 @@ button { color: inherit; }
   .details-panel__image { height: 230px; }
   .details-panel__heading { margin-top: -28px; }
 }
+
+
+/* Full-page movie and series details */
+.details-page { position: fixed; z-index: 30; inset: 60px 0 0; display: block; overflow-y: auto; padding: 0; background: #141414; animation: details-backdrop-in .22s ease both; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+.details-page__content { position: relative; width: 100%; max-height: none; min-height: 100%; overflow: visible; border: 0; border-radius: 0; background: #141414; box-shadow: none; animation: details-panel-in .26s cubic-bezier(.2,.75,.25,1) both; }
+.details-page__image { height: clamp(260px, 36vw, 440px); }
+.details-page__body { width: min(1120px, calc(100% - 96px)); margin: 0 auto; padding: 0 0 56px; }
+.details-page__heading { margin-top: -48px; }
+.details-page--closing { animation: details-backdrop-out .2s ease both; }
+.details-page__content--closing { animation: details-panel-out .2s ease both; }
+@media (max-width: 700px) { .details-page__body { width: calc(100% - 40px); } .details-page__image { height: 260px; } }
