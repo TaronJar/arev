@@ -67,11 +67,21 @@ export default function App() {
           <section className="catalog-main">
             <div className="catalog-toolbar">
               <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
-              {searched && !error && <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+              {searched && !error && <div className="catalog-toolbar-actions">
+                <label className="catalog-sort-control" aria-label="Сортировка результатов">
+                  <span>Сортировка</span>
+                  <select className="catalog-sort-select" value={filters.sortMode} onChange={(event) => updateFilter('sortMode', event.target.value as FilterState['sortMode'])}>
+                    <option value="seeders">По сидам</option>
+                    <option value="size">По размеру</option>
+                    <option value="quality">По качеству</option>
+                  </select>
+                </label>
+                <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
                 <span>Фильтр</span>
                 {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
-              </button>}
+                </button>
+              </div>}
             </div>
 
             <SearchStatus loading={loading} />
