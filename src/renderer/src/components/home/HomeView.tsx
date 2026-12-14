@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  LoaderCircle,
+  Play,
+  Search,
+  X
+} from 'lucide-react'
+import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../shared/tmdb'
+import './home.css'
+
+const IMAGE_BASE = 'https://image.tmdb.org/t/p/'
+const backdropUrl = (path?: string | null) => path ? IMAGE_BASE + 'original' + path : ''
+const cardUrl = (path?: string | null) => path ? IMAGE_BASE + 'w780' + path : ''
+
+type Shelf = {
+  id: string
+  title: string
+  items: TmdbMedia[]
+}
+
+function mediaTitle(item: TmdbMedia) {
+  return item.title || item.name || 'Без названия'
+}
+
+function releaseYear(item: TmdbMedia) {
+  const date = item.release_date || item.first_air_date
+  return date ? date.slice(0, 4) : ''
+}
+
+function MovieCard({ item, onSelect }: { item: TmdbMedia; onSelect: (item: TmdbMedia) => void }) {
+  const [imageLoaded, setImageLoaded] = useState(false)
+  const [imageFailed, setImageFailed] = useState(false)
+
+  return (
+    <button className="movie-card" onClick={() => onSelect(item)} title={mediaTitle(item)}>
+      <div className="movie-card__visual">
+        {!imageLoaded && !imageFailed && <span className="movie-card__image-skeleton" />}
+        {item.backdrop_path && !imageFailed ? (
+          <img
+            src={cardUrl(item.backdrop_path)}
+            alt=""
+            loading="lazy"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div className="movie-card__fallback"><span>{mediaTitle(item)}</span></div>
+        )}
+        <div className="movie-card__shade" />
+        <div className="movie-card__meta">
+          <span className="movie-card__name">{mediaTitle(item)}</span>
+          <span className="movie-card__year">{releaseYear(item)}{item.vote_average ? ` · ★ ${item.vote_average.toFixed(1)}` : ''}</span>
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void }) {
+  const railRef = useRef<HTMLDivElement>(null)
+
+  const move = (direction: -1 | 1) => {
+    if (!railRef.current) return
+    railRef.current.scrollBy({ left: direction * railRef.current.clientWidth * 0.82, behavior: 'smooth' })
+  }
+
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    if (!event.shiftKey || !railRef.current) return
+    event.preventDefault()
+    railRef.current.scrollLeft += event.deltaY || event.deltaX
+  }
+
+  return (
+    <section className="movie-row">
+      <div className="movie-row__heading">
+        <h2>{shelf.title}</h2>
+        <div className="movie-row__arrows">
+          <button aria-label="Прокрутить влево" onClick={() => move(-1)}><ChevronLeft /></button>
+          <button aria-label="Прокрутить вправо" onClick={() => move(1)}><ChevronRight /></button>
+        </div>
+      </div>
+      <div className="movie-row__viewport">
+        <div className="movie-row__rail" ref={railRef} onWheel={handleWheel}>
+          {shelf.items.map((item) => (
+            <MovieCard key={item.id + (item.media_type || '')} item={item} onSelect={onSelect} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function SkeletonRow({ title }: { title: string }) {
+  return (
+    <section className="movie-row movie-row--skeleton">
+      <div className="movie-row__heading"><h2>{title}</h2></div>
+      <div className="skeleton-rail">
+        {Array.from({ length: 6 }, (_, index) => <span className="skeleton-card" key={index} />)}
+      </div>
+    </section>
+  )
+}
+
+export default function HomeView() {
+  const [data, setData] = useState<TmdbHomeData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [scrolled, setScrolled] = useState(false)
+  const [selected, setSelected] = useState<TmdbMedia | null>(null)
+  const [details, setDetails] = useState<TmdbDetails | null>(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
+  const [detailsError, setDetailsError] = useState('')
+
+  const loadHome = async (forceRefresh = false) => {
+    setLoading(true)
+    setError('')
+    try {
+      setData(await window.arev.getTmdbHome(forceRefresh))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Не удалось загрузить каталог.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadHome()
+  }, [])
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const shelves = useMemo<Shelf[]>(() => {
+    if (!data) return []
+    return data.rows.map((row) => ({ id: row.id, title: row.title, items: row.items }))
+  }, [data])
+
+  const hero = data?.rows.find((row) => row.id === 'trending')?.items.find((item) => item.backdrop_path)
+    || shelves.flatMap((shelf) => shelf.items).find((item) => item.backdrop_path)
+
+  const visibleShelves = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('ru')
+    if (!query) return shelves
+    return shelves
+      .map((shelf) => ({
+        ...shelf,
+        items: shelf.items.filter((item) => mediaTitle(item).toLocaleLowerCase('ru').includes(query))
+      }))
+      .filter((shelf) => shelf.items.length > 0)
+  }, [shelves, search])
+
+  const openDetails = async (item: TmdbMedia) => {
+    setSelected(item)
+    setDetails(null)
+    setDetailsError('')
+    setDetailsLoading(true)
+    try {
+      const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
+      setDetails(await window.arev.getTmdbDetails(item.id, mediaType))
+    } catch (cause) {
+      setDetailsError(cause instanceof Error ? cause.message : 'Не удалось загрузить описание.')
+    } finally {
+      setDetailsLoading(false)
+    }
+  }
+
+  const closeDetails = () => {
+    setSelected(null)
+    setDetails(null)
+  }
+
+  useEffect(() => {
+    if (!selected) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeDetails()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selected])
+
+  return (
+    <div className="arev-home">
+      <header className={`topbar ${scrolled ? 'topbar--solid' : ''}`}>
+        <div className="topbar__inner">
+          <a className="brand" href="#" onClick={(event) => event.preventDefault()}>Arev</a>
+          <nav className="main-nav" aria-label="Основная навигация">
+            <button className="main-nav__item main-nav__item--active">Главная</button>
+            <button className="main-nav__item" onClick={() => setSearch('')}>Фильмы</button>
+            <button className="main-nav__item" onClick={() => setSearch('')}>Сериалы</button>
+            <button className="main-nav__item" onClick={() => setSearch('')}>Мой список</button>
+          </nav>
+          <label className="search-box">
+            <Search size={18} />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск" aria-label="Поиск фильмов" />
+            {search && <button aria-label="Очистить поиск" onClick={() => setSearch('')}><X size={16} /></button>}
+          </label>
+        </div>
+      </header>
+
+      <main>
+        {loading && !data ? (
+          <>
+            <div className="hero hero--loading"><div className="hero__loading-glow" /></div>
+            <div className="home-content">
+              {['В тренде', 'Популярное', 'Высокий рейтинг', 'Фантастика'].map((title) => <SkeletonRow key={title} title={title} />)}
+            </div>
+          </>
+        ) : error && !data ? (
+          <div className="home-error">
+            <h1>Не удалось загрузить главную</h1>
+            <p>{error}</p>
+            <button onClick={() => void loadHome(true)}>Повторить</button>
+          </div>
+        ) : (
+          <>
+            <section className="hero" style={hero?.backdrop_path ? { backgroundImage: `url("${backdropUrl(hero.backdrop_path)}")` } : undefined}>
+              <div className="hero__content">
+                <span className="hero__eyebrow">ВЫБОР AREV</span>
+                <h1>{hero ? mediaTitle(hero) : 'Откройте для себя кино'}</h1>
+                <p>{hero?.overview || 'Большая коллекция фильмов и сериалов. Найдите историю, которую захочется посмотреть.'}</p>
+                <div className="hero__actions">
+                  {hero && <button className="hero-button hero-button--light" onClick={() => void openDetails(hero)}><Play size={19} fill="currentColor" /> Смотреть</button>}
+                  {hero && <button className="hero-button hero-button--muted" onClick={() => void openDetails(hero)}><Info size={19} /> Подробнее</button>}
+                </div>
+              </div>
+            </section>
+
+            <div className="home-content">
+              {error && <div className="inline-error">{error} <button onClick={() => void loadHome(true)}>Обновить</button></div>}
+              {visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.id} shelf={shelf} onSelect={(item) => void openDetails(item)} />) : (
+                <div className="empty-search">Ничего не найдено по запросу «{search}»</div>
+              )}
+            </div>
+          </>
+        )}
+      </main>
+
+      {selected && (
+        <div className="details-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails() }}>
+          <section className="details-panel" role="dialog" aria-modal="true" aria-label={mediaTitle(selected)}>
+            <button className="details-panel__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
+            <div className="details-panel__image" style={selected.backdrop_path ? { backgroundImage: `linear-gradient(0deg, #181818 0%, transparent 85%), url("${backdropUrl(selected.backdrop_path)}")` } : undefined} />
+            <div className="details-panel__body">
+              {detailsLoading ? <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div> : (
+                <>
+                  <h2>{mediaTitle(details || selected)}</h2>
+                  <div className="details-panel__facts">
+                    {releaseYear(details || selected)}
+                    {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
+                    {details?.runtime ? ` · ${details.runtime} мин.` : ''}
+                    {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
+                  </div>
+                  <p>{details?.overview || selected.overview || 'Описание пока недоступно.'}</p>
+                  {details?.genres?.length ? <div className="details-genres">{details.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div> : null}
+                  {detailsError && <p className="details-error">{detailsError}</p>}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
