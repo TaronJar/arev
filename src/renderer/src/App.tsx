@@ -56,6 +56,8 @@ export default function App() {
           <span className="status-dot" />
           Поиск по торрент-источникам появится на следующем этапе
         </div>
+
+        <canvas id="mpv-canvas" className="video-canvas" hidden />
       </section>
 
       <footer className="footer">
