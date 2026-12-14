@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Info,
   LoaderCircle,
+  BookmarkCheck,
+  BookmarkPlus,
   Play,
   Search,
   X,
@@ -13,6 +15,7 @@ import {
   X as CloseIcon
 } from 'lucide-react'
 import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
+import type { TorrentResult } from '../../../../shared/jacred'
 import './home.css'
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/'
@@ -157,6 +160,23 @@ export default function HomeView() {
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [detailsError, setDetailsError] = useState('')
+  const [similar, setSimilar] = useState<TmdbMedia[]>([])
+  const [similarLoading, setSimilarLoading] = useState(false)
+  const [similarError, setSimilarError] = useState('')
+  const [savedItems, setSavedItems] = useState<string[]>(() => {
+    try {
+      const value: unknown = JSON.parse(localStorage.getItem('arev:my-list') || '[]')
+      return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
+    } catch {
+      return []
+    }
+  })
+  const [detailsClosing, setDetailsClosing] = useState(false)
+  const [torrentResults, setTorrentResults] = useState<TorrentResult[]>([])
+  const [torrentLoading, setTorrentLoading] = useState(false)
+  const [torrentError, setTorrentError] = useState('')
+  const detailsRequestId = useRef(0)
+  const detailsCloseTimer = useRef<number | null>(null)
 
   const loadHome = async (forceRefresh = false) => {
     setLoading(true)
@@ -253,23 +273,105 @@ export default function HomeView() {
   }, [shelves, search, heroSlideKeys])
 
   const openDetails = async (item: TmdbMedia) => {
+    const requestId = ++detailsRequestId.current
+    if (detailsCloseTimer.current !== null) window.clearTimeout(detailsCloseTimer.current)
+    setDetailsClosing(false)
     setSelected(item)
     setDetails(null)
     setDetailsError('')
     setDetailsLoading(true)
-    try {
-      const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
-      setDetails(await window.arev.getTmdbDetails(item.id, mediaType))
-    } catch (cause) {
-      setDetailsError(cause instanceof Error ? cause.message : 'Не удалось загрузить описание.')
-    } finally {
-      setDetailsLoading(false)
+    setSimilar([])
+    setSimilarError('')
+    setSimilarLoading(true)
+    setTorrentResults([])
+    setTorrentError('')
+    setTorrentLoading(false)
+
+    const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
+    const [detailsResult, similarResult] = await Promise.allSettled([
+      window.arev.getTmdbDetails(item.id, mediaType),
+      window.arev.getTmdbSimilar(item.id, mediaType)
+    ])
+
+    if (requestId !== detailsRequestId.current) return
+
+    if (detailsResult.status === 'fulfilled') {
+      setDetails(detailsResult.value)
+    } else {
+      setDetailsError(detailsResult.reason instanceof Error ? detailsResult.reason.message : 'Не удалось загрузить описание.')
     }
+    setDetailsLoading(false)
+
+    if (similarResult.status === 'fulfilled') {
+      setSimilar(similarResult.value.filter((entry) => entry.id !== item.id).slice(0, 12))
+    } else {
+      setSimilarError(similarResult.reason instanceof Error ? similarResult.reason.message : 'Не удалось загрузить похожие материалы.')
+    }
+    setSimilarLoading(false)
   }
 
   const closeDetails = () => {
-    setSelected(null)
-    setDetails(null)
+    if (!selected || detailsClosing) return
+    setDetailsClosing(true)
+    detailsCloseTimer.current = window.setTimeout(() => {
+      detailsRequestId.current += 1
+      setSelected(null)
+      setDetails(null)
+      setSimilar([])
+      setTorrentResults([])
+      setDetailsClosing(false)
+      detailsCloseTimer.current = null
+    }, 220)
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('arev:my-list', JSON.stringify(savedItems))
+    } catch {
+      // Storage can be unavailable in restricted environments.
+    }
+  }, [savedItems])
+
+  const selectedKey = selected ? `${selected.media_type === 'tv' || selected.name ? 'tv' : 'movie'}:${selected.id}` : ''
+  const isSaved = Boolean(selectedKey && savedItems.includes(selectedKey))
+  const toggleSaved = () => {
+    if (!selectedKey) return
+    setSavedItems((current) => current.includes(selectedKey)
+      ? current.filter((key) => key !== selectedKey)
+      : [...current, selectedKey])
+  }
+
+  const findTorrents = async () => {
+    if (!selected) return
+    setTorrentLoading(true)
+    setTorrentError('')
+    setTorrentResults([])
+    try {
+      const results = await window.arev.searchTorrents(mediaTitle(details || selected))
+      setTorrentResults(results)
+      if (!results.length) setTorrentError('Раздачи по этому названию не найдены в JacRed.')
+    } catch (cause) {
+      setTorrentError(cause instanceof Error ? cause.message : 'Не удалось выполнить поиск в JacRed.')
+    } finally {
+      setTorrentLoading(false)
+    }
+  }
+
+  const playSelectedTorrent = async (torrent: TorrentResult) => {
+    if (!torrent.magnetUri) {
+      setTorrentError('У этой раздачи нет magnet-ссылки.')
+      return
+    }
+    setTorrentLoading(true)
+    setTorrentError('')
+    try {
+      await window.arev.playTorrent(torrent.magnetUri, torrent.title)
+      closeDetails()
+    } catch (cause) {
+      setTorrentError(cause instanceof Error ? cause.message : 'Не удалось запустить воспроизведение.')
+    } finally {
+      setTorrentLoading(false)
+    }
   }
 
   useEffect(() => {
@@ -277,8 +379,17 @@ export default function HomeView() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeDetails()
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+      if (detailsCloseTimer.current !== null) {
+        window.clearTimeout(detailsCloseTimer.current)
+        detailsCloseTimer.current = null
+      }
+    }
   }, [selected])
 
   return (
@@ -385,25 +496,87 @@ export default function HomeView() {
       </main>
 
       {selected && (
-        <div className="details-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails() }}>
-          <section className="details-panel" role="dialog" aria-modal="true" aria-label={mediaTitle(selected)}>
+        <div
+          className={`details-backdrop${detailsClosing ? ' details-backdrop--closing' : ''}`}
+          onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails() }}
+        >
+          <section className={`details-panel${detailsClosing ? ' details-panel--closing' : ''}`} role="dialog" aria-modal="true" aria-label={mediaTitle(selected)}>
             <button className="details-panel__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
-            <div className="details-panel__image" style={selected.backdrop_path ? { backgroundImage: `linear-gradient(0deg, #181818 0%, transparent 85%), url("${backdropUrl(selected.backdrop_path)}")` } : undefined} />
+            <div
+              className="details-panel__image"
+              style={(details?.backdrop_path || selected.backdrop_path) ? {
+                backgroundImage: `linear-gradient(0deg, rgba(20,20,20,.98) 0%, rgba(20,20,20,.2) 78%, rgba(20,20,20,.08) 100%), url("${backdropUrl(details?.backdrop_path || selected.backdrop_path)}")`
+              } : undefined}
+            />
             <div className="details-panel__body">
-              {detailsLoading ? <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div> : (
-                <>
-                  <h2>{mediaTitle(details || selected)}</h2>
-                  <div className="details-panel__facts">
-                    {releaseYear(details || selected)}
-                    {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
-                    {details?.runtime ? ` · ${details.runtime} мин.` : ''}
-                    {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
-                  </div>
-                  <p>{details?.overview || selected.overview || 'Описание пока недоступно.'}</p>
-                  {details?.genres?.length ? <div className="details-genres">{details.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div> : null}
-                  {detailsError && <p className="details-error">{detailsError}</p>}
-                </>
+              {detailsLoading && <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div>}
+              <div className="details-panel__heading">
+                <h2>{mediaTitle(details || selected)}</h2>
+                <div className="details-panel__facts">
+                  {releaseYear(details || selected) || 'Год неизвестен'}
+                  {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
+                  {details?.runtime ? ` · ${details.runtime} мин.` : ''}
+                  {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
+                </div>
+              </div>
+              {details?.tagline && <p className="details-panel__tagline">{details.tagline}</p>}
+              <div className="details-panel__actions">
+                <button className="details-action details-action--primary" onClick={() => void findTorrents()} disabled={torrentLoading}>
+                  {torrentLoading ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />}
+                  Смотреть
+                </button>
+                <button className={`details-action details-action--secondary${isSaved ? ' details-action--saved' : ''}`} onClick={toggleSaved}>
+                  {isSaved ? <BookmarkCheck size={17} /> : <BookmarkPlus size={17} />}
+                  {isSaved ? 'В моём списке' : 'В мой список'}
+                </button>
+              </div>
+              {detailsError && <p className="details-error">{detailsError}</p>}
+              {torrentError && <p className="details-error">{torrentError}</p>}
+              {torrentResults.length > 0 && (
+                <div className="details-torrents">
+                  <h3>Выберите раздачу</h3>
+                  {torrentResults.map((torrent) => (
+                    <button
+                      className="details-torrent"
+                      key={torrent.id}
+                      onClick={() => void playSelectedTorrent(torrent)}
+                      disabled={torrentLoading || !torrent.magnetUri}
+                    >
+                      <span className="details-torrent__main">
+                        <strong>{torrent.title}</strong>
+                        <small>{torrent.tracker || torrent.category || 'Источник'} · {torrent.size ? `${(torrent.size / 1024 ** 3).toFixed(2)} ГБ` : 'Размер неизвестен'}</small>
+                      </span>
+                      <span className="details-torrent__seeders">{torrent.seeders} сидов</span>
+                    </button>
+                  ))}
+                </div>
               )}
+              {details?.overview || selected.overview
+                ? <p className="details-panel__overview">{details?.overview || selected.overview}</p>
+                : !detailsLoading && <p className="details-panel__overview">Описание пока недоступно.</p>}
+              {details?.genres?.length ? <div className="details-genres">{details.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div> : null}
+              <section className="details-similar">
+                <h3>Похожие</h3>
+                {similarLoading ? (
+                  <div className="details-similar__loading"><LoaderCircle className="spin" size={18} /> Загружаем рекомендации</div>
+                ) : similarError ? (
+                  <p className="details-error">{similarError}</p>
+                ) : similar.length ? (
+                  <div className="details-similar__rail">
+                    {similar.map((item) => (
+                      <button className="details-similar-card" key={item.id} onClick={() => void openDetails(item)}>
+                        {item.poster_path
+                          ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" />
+                          : <span className="details-similar-card__fallback">{mediaTitle(item)}</span>}
+                        <span className="details-similar-card__title">{mediaTitle(item)}</span>
+                        <span className="details-similar-card__year">{releaseYear(item)}{item.vote_average ? ` · ★ ${item.vote_average.toFixed(1)}` : ''}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="details-similar__empty">Похожих материалов пока нет.</p>
+                )}
+              </section>
             </div>
           </section>
         </div>
