@@ -129,14 +129,6 @@ button { color: inherit; }
 .home-error button, .inline-error button { border: 0; border-radius: 4px; padding: 9px 14px; background: #e50914; color: white; cursor: pointer; }
 .inline-error { margin: 0 4.2vw 20px; padding: 12px 15px; border: 1px solid #493234; border-radius: 4px; background: #24191a; font-size: 13px; }
 .inline-error button { margin-left: 12px; padding: 5px 9px; }
-.details-backdrop { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 30px; background: rgba(0,0,0,.72); backdrop-filter: blur(7px); }
-.details-panel { position: relative; width: min(760px, 90vw); max-height: 88vh; overflow: auto; border-radius: 8px; background: #181818; box-shadow: 0 20px 70px rgba(0,0,0,.65); }
-.details-panel__close { position: absolute; z-index: 2; top: 14px; right: 14px; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(20,20,20,.82); cursor: pointer; }
-.details-panel__image { height: 310px; background-position: center 35%; background-size: cover; background-color: #252525; }
-.details-panel__body { padding: 8px 30px 30px; }
-.details-panel__body h2 { margin: 0 0 9px; font-size: 29px; }
-.details-panel__facts { margin-bottom: 17px; color: #aaa; font-size: 13px; }
-.details-panel__body p { color: #ddd; font-size: 14px; line-height: 1.65; }
 .details-genres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .details-genres span { padding: 5px 9px; border: 1px solid #444; border-radius: 20px; color: #ccc; font-size: 11px; }
 .details-loading { display: flex; align-items: center; gap: 10px; padding: 25px 0; color: #aaa; }
@@ -153,69 +145,6 @@ button { color: inherit; }
   .main-nav__item { font-size: 12px; }
   .search-box { width: 175px; }
 }
-
-
-/* Movie / series details modal */
-.details-backdrop {
-  position: fixed;
-  z-index: 60;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 28px;
-  background: rgba(0,0,0,.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  animation: details-backdrop-in .22s ease both;
-}
-.details-panel {
-  position: relative;
-  width: min(920px, 92vw);
-  max-height: 90vh;
-  overflow: auto;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 14px;
-  background: rgba(20,20,20,.86);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 28px 90px rgba(0,0,0,.68);
-  animation: details-panel-in .26s cubic-bezier(.2,.75,.25,1) both;
-  scrollbar-width: thin;
-  scrollbar-color: #555 transparent;
-}
-.details-panel__close {
-  position: sticky;
-  z-index: 5;
-  top: 16px;
-  float: right;
-  margin: 16px 16px -50px 0;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.18);
-  border-radius: 50%;
-  background: rgba(15,15,15,.62);
-  color: #fff;
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  transition: background .18s, transform .18s;
-}
-.details-panel__close:hover { background: rgba(255,255,255,.14); transform: scale(1.06); }
-.details-panel__image {
-  position: relative;
-  height: clamp(230px, 32vw, 370px);
-  background-position: center 32%;
-  background-size: cover;
-  background-color: #242424;
-}
-.details-panel__body { position: relative; padding: 0 34px 32px; }
-.details-panel__heading { margin-top: -42px; position: relative; z-index: 1; }
-.details-panel__body h2 { max-width: 760px; margin: 0 0 10px; color: #fff; font-size: clamp(26px, 3vw, 36px); line-height: 1.12; letter-spacing: -.7px; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
-.details-panel__facts { margin: 0 0 18px; color: #c2c2c2; font-size: 13px; }
-.details-panel__tagline { margin: 0 0 12px !important; color: #aaa !important; font-style: italic; }
-.details-panel__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 20px; }
 .details-action { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border: 1px solid transparent; border-radius: 5px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .18s, transform .18s, border-color .18s; }
 .details-action:hover:not(:disabled) { transform: translateY(-1px); }
 .details-action:disabled { opacity: .6; cursor: wait; }
@@ -224,7 +153,6 @@ button { color: inherit; }
 .details-action--secondary { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.07); color: #fff; }
 .details-action--secondary:hover { background: rgba(255,255,255,.13); }
 .details-action--saved { border-color: rgba(255,255,255,.32); background: rgba(255,255,255,.14); }
-.details-panel__overview { margin: 0; color: #e0e0e0; font-size: 14px; line-height: 1.72; white-space: pre-line; }
 .details-genres { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .details-genres span { padding: 6px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: 20px; background: rgba(255,255,255,.045); color: #d0d0d0; font-size: 11px; }
 .details-loading, .details-similar__loading { display: flex; align-items: center; gap: 10px; padding: 18px 0; color: #aaa; font-size: 13px; }
@@ -247,18 +175,11 @@ button { color: inherit; }
 .details-similar-card__title { overflow: hidden; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .details-similar-card__year { color: #aaa; font-size: 10px; }
 .details-similar__empty { color: #999; font-size: 12px; }
-.details-backdrop--closing { animation: details-backdrop-out .2s ease both; }
-.details-panel--closing { animation: details-panel-out .2s ease both; }
 @keyframes details-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes details-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes details-panel-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes details-panel-out { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(8px) scale(.985); } }
 @media (max-width: 700px) {
-  .details-backdrop { padding: 12px; }
-  .details-panel { width: 96vw; max-height: 94vh; }
-  .details-panel__body { padding: 0 20px 24px; }
-  .details-panel__image { height: 230px; }
-  .details-panel__heading { margin-top: -28px; }
 }
 
 
