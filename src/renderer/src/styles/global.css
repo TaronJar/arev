@@ -264,3 +264,86 @@ button { -webkit-tap-highlight-color: transparent; }
 .source-settings-note { margin: 17px 0 0; font-size: 10px; }
 .search-error { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .search-error button { flex: 0 0 auto; padding: 7px 10px; border: 0; border-radius: 7px; color: #f0c08d; background: rgba(214,154,87,.12); font-size: 11px; cursor: pointer; }
+
+
+/* Lampa-inspired desktop shell */
+.app-shell {
+  padding: 0;
+  background: #17191e;
+}
+.app-shell::before {
+  inset: 0;
+  opacity: .42;
+  filter: blur(48px);
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(181,126,75,.12), transparent 34%),
+    radial-gradient(ellipse at 88% 18%, rgba(73,91,117,.12), transparent 38%),
+    linear-gradient(180deg, #191b21 0%, #15171c 100%);
+}
+.topbar {
+  position: relative;
+  z-index: 20;
+  height: 62px;
+  flex-basis: 62px;
+  padding: 0 28px;
+  border-bottom: 1px solid rgba(255,255,255,.065);
+  background: rgba(22,24,30,.88);
+  backdrop-filter: blur(18px);
+}
+.brand {
+  font-size: 23px;
+  letter-spacing: -1.35px;
+}
+.search-view {
+  max-width: none;
+  padding: 0;
+}
+.catalog-workspace {
+  grid-template-columns: 15em minmax(0,1fr);
+  gap: 0;
+}
+.media-info-panel {
+  padding: 30px 24px 22px;
+  border-right: 1px solid rgba(255,255,255,.065);
+  background: rgba(18,20,25,.38);
+}
+.media-artwork {
+  width: min(150px, 100%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #34363d, #202228 72%);
+  box-shadow: 0 12px 34px rgba(0,0,0,.28);
+}
+.media-info-copy { margin-top: 20px; }
+.media-info-copy h1 {
+  font-size: clamp(18px, 1.6vw, 23px);
+  letter-spacing: -.45px;
+}
+.catalog-main {
+  padding: 24px 30px 22px;
+}
+@media (max-width: 900px) {
+  .app-shell { padding: 0; }
+  .catalog-workspace { grid-template-columns: 12.5em minmax(0,1fr); gap: 0; }
+  .media-info-panel { padding-inline: 20px; }
+  .catalog-main { padding-inline: 22px; }
+}
+@media (max-width: 640px) {
+  .topbar { height: 58px; flex-basis: 58px; padding-inline: 18px; }
+  .search-view { padding: 0; }
+  .catalog-workspace { display: flex; height: auto; flex-direction: column; gap: 0; }
+  .media-info-panel {
+    display: grid;
+    grid-template-columns: 58px minmax(0,1fr);
+    align-items: center;
+    gap: 13px;
+    padding: 14px 18px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255,255,255,.065);
+  }
+  .media-artwork { width: 58px; grid-row: span 2; }
+  .media-artwork svg { width: 24px; }
+  .media-artwork span { display: none; }
+  .media-info-copy { margin: 0; }
+  .media-info-copy h1 { font-size: 17px; }
+  .catalog-main { min-height: 65vh; padding: 16px 16px 24px; }
+}
