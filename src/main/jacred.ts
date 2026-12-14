@@ -97,9 +97,9 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string): P
 
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error('JacRed отклонил запрос. Проверьте API-ключ AREV_JACRED_API_KEY.')
+      throw new Error('JacRed (' + baseUrl + ') отклонил запрос. Проверьте API-ключ AREV_JACRED_API_KEY или замените адрес источника в настройках.')
     }
-    throw new Error('JacRed вернул HTTP ' + response.status + '.')
+    throw new Error('Сервер JacRed (' + baseUrl + ') вернул HTTP ' + response.status + '. Проверьте его доступность или замените адрес в настройках.')
   }
 
   const payload: unknown = await response.json()
