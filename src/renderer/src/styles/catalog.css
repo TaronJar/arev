@@ -8,7 +8,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 5px 18px 0;
+  padding: 8px 12px 20px 8px;
   scrollbar-width: thin;
   scrollbar-color: #49464a transparent;
 }
@@ -27,12 +27,13 @@
   padding: 14px 16px 13px;
   border-radius: 11px;
   background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.022));
+  outline: 2px solid transparent;
+  outline-offset: 4px;
   transition: background .18s ease, outline-color .18s ease;
 }
 .torrent-card:hover {
-  background: linear-gradient(145deg, rgba(214,154,87,.09), rgba(255,255,255,.03));
-  outline: 1px solid rgba(214,154,87,.42);
-  outline-offset: 3px;
+  background: rgba(214,154,87,.075);
+  outline-color: rgba(214,154,87,.78);
 }
 .torrent-card h3 {
   display: -webkit-box;
@@ -129,7 +130,7 @@
   transition: width .2s ease;
 }
 @media (max-width: 640px) {
-  .catalog-scroll { overflow: visible; padding-right: 0; }
+  .catalog-scroll { overflow: visible; padding: 8px 8px 20px; }
   .torrent-card { padding: 13px; }
   .torrent-card h3 { font-size: 12px; }
   .torrent-results-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
