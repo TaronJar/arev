@@ -68,9 +68,8 @@ export default function App() {
             <div className="catalog-toolbar">
               <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
               {searched && !error && <div className="catalog-toolbar-actions">
-                <label className="catalog-sort-control" aria-label="Сортировка результатов">
-                  <span>Сортировка</span>
-                  <select className="catalog-sort-select" value={filters.sortMode} onChange={(event) => updateFilter('sortMode', event.target.value as FilterState['sortMode'])}>
+                <label className="catalog-sort-control">
+                  <select className="catalog-sort-select" aria-label="Порядок результатов" value={filters.sortMode} onChange={(event) => updateFilter('sortMode', event.target.value as FilterState['sortMode'])}>
                     <option value="seeders">По сидам</option>
                     <option value="size">По размеру</option>
                     <option value="quality">По качеству</option>
