@@ -25,12 +25,12 @@ export function SearchForm({ query, loading, onQueryChange, onSubmit }: SearchFo
           aria-label="Название фильма или сериала"
         />
         {query && (
-          <Button className="clear-button" variant="ghost" size="icon" type="button" onClick={() => onQueryChange('')} aria-label="Очистить поиск">
+          <Button className="clear-button size-7" variant="ghost" size="icon" type="button" onClick={() => onQueryChange('')} aria-label="Очистить поиск">
             <X />
           </Button>
         )}
       </div>
-      <Button className="search-button" variant="secondary" type="submit" disabled={!query.trim() || loading}>
+      <Button className="search-button h-auto" variant="secondary" type="submit" disabled={!query.trim() || loading}>
         {loading ? 'Поиск…' : 'Найти'}
         {!loading && <ArrowUpRight aria-hidden="true" />}
       </Button>
