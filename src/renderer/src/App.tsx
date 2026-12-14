@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react'
 import type { FilterState, TorrentResult } from './types/catalog'
 import { getFilterOptions, filterTorrents } from './services/torrentFilters'
 import { AppHeader } from './components/layout/AppHeader'
-import { AppFooter } from './components/layout/AppFooter'
 import { MediaInfoPanel } from './components/layout/MediaInfoPanel'
 import { SearchForm } from './components/search/SearchForm'
 import { SearchStatus } from './components/search/SearchStatus'
@@ -64,7 +63,7 @@ export default function App() {
 
       <section className="search-view">
         <div className="catalog-workspace">
-          <MediaInfoPanel query={query} searched={searched && !error} resultCount={results.length} />
+          <MediaInfoPanel query={query} searched={searched && !error}  />
 
           <section className="catalog-main">
             <div className="catalog-toolbar">
@@ -120,7 +119,6 @@ export default function App() {
         </div>
       </section>
 
-      <AppFooter />
     </main>
   )
 }
