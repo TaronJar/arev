@@ -78,6 +78,29 @@ function MovieCard({ item, onSelect, origin, onActivate }: {
 
 function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void }) {
   const railRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  useEffect(() => {
+    const rail = railRef.current
+    if (!rail) return
+
+    const updateEdges = () => {
+      setCanScrollLeft(rail.scrollLeft > 2)
+      setCanScrollRight(rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 2)
+    }
+
+    updateEdges()
+    rail.addEventListener('scroll', updateEdges, { passive: true })
+    const observer = new ResizeObserver(updateEdges)
+    observer.observe(rail)
+    if (rail.firstElementChild) observer.observe(rail.firstElementChild)
+
+    return () => {
+      rail.removeEventListener('scroll', updateEdges)
+      observer.disconnect()
+    }
+  }, [shelf.items.length])
 
   const getHoverOrigin = (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
     const rail = railRef.current
@@ -112,7 +135,11 @@ function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedi
           <button aria-label="Прокрутить вправо" onClick={() => move(1)}><ChevronRight /></button>
         </div>
       </div>
-      <div className="movie-row__viewport">
+      <div
+        className="movie-row__viewport"
+        data-scroll-left={canScrollLeft}
+        data-scroll-right={canScrollRight}
+      >
         <div className="movie-row__rail" ref={railRef} onWheel={handleWheel}>
           {shelf.items.map((item) => (
             <MovieCard
