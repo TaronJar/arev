@@ -1,4 +1,6 @@
 import { app, BrowserWindow, sharedTexture } from 'electron'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
@@ -8,6 +10,72 @@ const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 let mpv: Mpv | null = null
 let mainWindow: BrowserWindow | null = null
 let firstFrameLogged = false
+let torrServer: ChildProcess | null = null
+
+const torrServerUrl = 'http://127.0.0.1:8090'
+
+async function startTorrServer() {
+  const executableName = 'TorrServer-windows-amd64.exe'
+  const executablePath = app.isPackaged
+    ? join(process.resourcesPath, 'torrserver', executableName)
+    : join(app.getAppPath(), 'resources', 'torrserver', executableName)
+  const dataPath = join(app.getPath('userData'), 'torrserver')
+
+  mkdirSync(dataPath, { recursive: true })
+
+  console.log('[TorrServer] Starting:', executablePath)
+  torrServer = spawn(executablePath, [
+    '--ip', '127.0.0.1',
+    '--port', '8090',
+    '--path', dataPath
+  ], {
+    cwd: dataPath,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+
+  torrServer.stdout?.on('data', (chunk: Buffer) => {
+    console.log('[TorrServer]', chunk.toString().trimEnd())
+  })
+  torrServer.stderr?.on('data', (chunk: Buffer) => {
+    console.error('[TorrServer]', chunk.toString().trimEnd())
+  })
+  torrServer.on('error', (error) => {
+    console.error('[TorrServer] Failed to start:', error)
+  })
+  torrServer.on('exit', (code, signal) => {
+    console.log('[TorrServer] Process exited:', { code, signal })
+    torrServer = null
+  })
+
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (!torrServer || torrServer.exitCode !== null) {
+      throw new Error('TorrServer process exited before becoming ready')
+    }
+
+    try {
+      const response = await fetch(torrServerUrl, {
+        signal: AbortSignal.timeout(750)
+      })
+      console.log('[TorrServer] Ready:', {
+        url: torrServerUrl,
+        httpStatus: response.status
+      })
+      return
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250))
+    }
+  }
+
+  throw new Error('TorrServer did not become ready at ' + torrServerUrl)
+}
+
+function stopTorrServer() {
+  if (torrServer && !torrServer.killed) {
+    console.log('[TorrServer] Stopping local process')
+    torrServer.kill()
+  }
+}
 
 function initializeMpv() {
   try {
@@ -138,6 +206,9 @@ function createWindow() {
 app.whenReady().then(() => {
   initializeMpv()
   createWindow()
+  void startTorrServer().catch((error: unknown) => {
+    console.error('[TorrServer] Startup failed:', error)
+  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -145,6 +216,7 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  stopTorrServer()
   mpv?.destroy()
   mpv = null
 })
