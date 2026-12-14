@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "electron-libmpv": "github:REVENGE977/electron-libmpv"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
