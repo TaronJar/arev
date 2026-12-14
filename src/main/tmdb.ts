@@ -56,7 +56,7 @@ async function loadRow(
   return {
     id,
     title,
-    items: Array.isArray(response.results) ? response.results.filter((item) => item && Number.isFinite(item.id)) : []
+    items: Array.isArray(response.results) ? response.results.filter((item) => item && item.media_type !== 'person' && Number.isFinite(item.id)) : []
   }
 }
 
