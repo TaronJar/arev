@@ -108,7 +108,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
                     <small>{category.summary || category.description}</small>
                   </span>
                   <span className="filter-category-meta">
-                    {category.key === 'sortMode' ? '' : category.summary ? category.summary.split(',').length : ''}
+                    {category.summary ? category.summary.split(',').length : ''}
                     <span aria-hidden="true">›</span>
                   </span>
                 </button>
