@@ -14,7 +14,7 @@ import './home.css'
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/'
 const backdropUrl = (path?: string | null) => path ? IMAGE_BASE + 'original' + path : ''
-const cardUrl = (path?: string | null) => path ? IMAGE_BASE + 'w780' + path : ''
+const cardUrl = (path?: string | null) => path ? IMAGE_BASE + 'w500' + path : ''
 
 type Shelf = {
   id: string
@@ -41,7 +41,7 @@ function MovieCard({ item, onSelect, origin, onActivate }: {
 }) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
-  const imagePath = item.backdrop_path || item.poster_path
+  const imagePath = item.poster_path
 
   return (
     <button
