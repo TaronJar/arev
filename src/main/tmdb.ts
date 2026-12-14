@@ -1,3 +1,4 @@
+import { ipcMain } from 'electron'
 import type { TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
 
 const API_KEY = '4ef0d7355d9ffb5151e987764708ce96'
@@ -73,3 +74,6 @@ export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
   cachedHome = { rows, updatedAt: Date.now() }
   return cachedHome
 }
+
+
+ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
