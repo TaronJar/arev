@@ -11,14 +11,18 @@
   --accent: #e50914;
 }
 * { box-sizing: border-box; }
-html { min-width: 860px; min-height: 600px; background: var(--surface); scrollbar-color: #454545 transparent; scrollbar-width: thin; }
-body { margin: 0; min-width: 860px; min-height: 100vh; overflow-x: hidden; background: var(--surface); }
+html { min-width: 860px; min-height: 600px; height: 100%; overflow: hidden; background: var(--surface); }
+body { margin: 0; min-width: 860px; min-height: 100vh; height: 100%; overflow: hidden; background: var(--surface); }
 body::-webkit-scrollbar, .movie-row__rail::-webkit-scrollbar { width: 8px; height: 0; }
 body::-webkit-scrollbar-track { background: transparent; }
 body::-webkit-scrollbar-thumb { background: #454545; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
 button, input { font: inherit; }
 button { color: inherit; }
-.arev-home { min-height: 100vh; overflow: clip; background: #141414; }
+.arev-home { position: relative; width: 100%; height: 100vh; min-height: 600px; overflow: hidden; background: #141414; }
+.app-scroll-container { position: fixed; z-index: 1; inset: 60px 0 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #454545 transparent; }
+.app-scroll-container::-webkit-scrollbar { width: 8px; }
+.app-scroll-container::-webkit-scrollbar-track { background: transparent; }
+.app-scroll-container::-webkit-scrollbar-thumb { background: #454545; border: 2px solid transparent; border-radius: 8px; background-clip: content-box; }
 .topbar { position: fixed; z-index: 20; inset: 0 0 auto; height: 60px; background: linear-gradient(180deg, rgba(10,10,10,.72), rgba(20,20,20,0)); transition: background .28s ease, box-shadow .28s ease; -webkit-app-region: drag; }
 .topbar--solid { background: rgba(20,20,20,.72); -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); border-bottom: 1px solid rgba(255,255,255,.08); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
 .topbar__inner { height: 60px; display: flex; align-items: center; gap: 30px; padding: 0 12px 0 4.2vw; }
