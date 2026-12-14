@@ -398,7 +398,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     transparent: false,
-    backgroundColor: '#14161d',
+    backgroundColor: '#141414',
     title: 'Arev',
     webPreferences: {
       preload: join(currentDirectory, '../preload/index.js'),
