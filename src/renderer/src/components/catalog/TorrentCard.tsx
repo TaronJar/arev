@@ -1,4 +1,5 @@
 import type { TorrentResult } from '../../types/catalog'
+import { Badge } from '../ui/badge'
 
 function formatSize(bytes: number): string {
   if (!bytes) return ''
@@ -19,9 +20,9 @@ export function TorrentCard({ torrent, onPlay }: { torrent: TorrentResult; onPla
     }}>
       <h3>{torrent.title}</h3>
       <div className="torrent-badges">
-        {typeof torrent.metadata.quality === 'number' && <span className="torrent-badge quality">{torrent.metadata.quality}p</span>}
-        {torrent.metadata.videoType && <span className="torrent-badge">{torrent.metadata.videoType}</span>}
-        {torrent.metadata.voices.map((voice) => <span className="torrent-badge voice" key={voice}>{voice}</span>)}
+        {typeof torrent.metadata.quality === 'number' && <Badge variant="quality">{torrent.metadata.quality}p</Badge>}
+        {torrent.metadata.videoType && <Badge variant="secondary">{torrent.metadata.videoType}</Badge>}
+        {torrent.metadata.voices.map((voice) => <Badge variant="voice" key={voice}>{voice}</Badge>)}
       </div>
       <div className="torrent-card-bottom">
         <div className="torrent-size">{torrent.metadata.sizeName || formatSize(torrent.size)}</div>
