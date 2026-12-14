@@ -13,6 +13,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { PlayerView } from './components/player/PlayerView'
 import { Home, Search, Settings2 } from 'lucide-react'
 
+const ambientThemes = [
+  { id: 'neutral', label: 'Нейтральный', color: '#c9c8c2' },
+  { id: 'violet', label: 'Фиолетовый', color: '#9a79c4' },
+  { id: 'emerald', label: 'Изумрудный', color: '#6f9d80' },
+  { id: 'rose', label: 'Розовый', color: '#c98291' },
+  { id: 'amber', label: 'Янтарный', color: '#c69a5d' },
+  { id: 'crimson', label: 'Бордовый', color: '#a95b65' }
+] as const
+
 const initialFilters: FilterState = {
   qualities: [],
   voices: [],
@@ -32,6 +41,10 @@ export default function App() {
   const [filters, setFilters] = useState<FilterState>(initialFilters)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [ambientTheme, setAmbientTheme] = useState(() => {
+    const saved = window.localStorage.getItem('arev-ambient-theme')
+    return ambientThemes.some((theme) => theme.id === saved) ? saved as typeof ambientThemes[number]['id'] : 'neutral'
+  })
   const [jacRedUrl, setJacRedUrl] = useState('https://jac.red')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [settingsMessage, setSettingsMessage] = useState('')
@@ -130,7 +143,7 @@ export default function App() {
   const showHome = !searchOpen
 
   return (
-    <main className={playerOpen ? 'app-shell player-mode' : 'app-shell'}>
+    <main className={playerOpen ? 'app-shell player-mode' : 'app-shell'} data-ambient={ambientTheme}>
       {!playerOpen && (
         <div className="lampa-shell">
           <aside className="lampa-sidebar">
