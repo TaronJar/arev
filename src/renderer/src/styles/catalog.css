@@ -1,26 +1,135 @@
-.torrent-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; min-width: 0; }
+.catalog-results {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.catalog-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 5px 18px 0;
+  scrollbar-width: thin;
+  scrollbar-color: #49464a transparent;
+}
+.torrent-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
 .lazy-sentinel { width: 100%; height: 1px; }
-.torrent-card { display: flex; min-width: 0; min-height: 178px; flex-direction: column; padding: 16px; border: 1px solid rgba(255,255,255,.085); border-radius: 13px; background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
-.torrent-card:hover { transform: translateY(-2px); border-color: rgba(214,154,87,.42); background: linear-gradient(145deg, rgba(214,154,87,.09), rgba(255,255,255,.025)); }
-.torrent-card h3 { display: -webkit-box; overflow: hidden; margin: 0 0 12px; color: #eeece9; font-size: 13px; font-weight: 600; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.torrent-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.torrent-badge { max-width: 100%; padding: 4px 7px; border: 1px solid rgba(255,255,255,.09); border-radius: 5px; color: #aaa6a0; background: rgba(255,255,255,.045); font-size: 10px; overflow-wrap: anywhere; }
-.torrent-badge.quality { border-color: rgba(131,183,140,.25); color: #91c59a; background: rgba(131,183,140,.08); }
-.torrent-badge.voice { border-color: rgba(214,154,87,.2); color: #d8aa78; background: rgba(214,154,87,.06); }
-.torrent-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.torrent-card {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  padding: 14px 16px 13px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.022));
+  transition: background .18s ease, transform .18s ease;
+}
+.torrent-card:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(145deg, rgba(214,154,87,.09), rgba(255,255,255,.03));
+}
+.torrent-card h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 10px;
+  color: #eeece9;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.torrent-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
+.torrent-badge {
+  max-width: 100%;
+  padding: 4px 7px;
+  border-radius: 5px;
+  color: #aaa6a0;
+  background: rgba(255,255,255,.055);
+  font-size: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.torrent-badge.quality { color: #91c59a; background: rgba(131,183,140,.09); }
+.torrent-badge.voice { color: #d8aa78; background: rgba(214,154,87,.08); }
+.torrent-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+}
 .torrent-size { color: #aaa6a0; font-size: 11px; }
-.torrent-stats { display: flex; flex: 0 0 auto; gap: 12px; color: #85838b; font-size: 11px; font-variant-numeric: tabular-nums; }
+.torrent-stats {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 12px;
+  color: #85838b;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
 .torrent-stats .seeders { color: #83b78c; }
-.torrent-sources { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); color: #77747c; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
-.empty-results { padding: 22px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; color: #929197; font-size: 13px; text-align: center; }
-.video-canvas { display: block; width: 100%; height: auto; max-height: 70vh; margin-top: 30px; border-radius: 12px; background: #000; object-fit: contain; }
+.torrent-sources {
+  margin-top: 9px;
+  padding-top: 8px;
+  color: #77747c;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.empty-results {
+  padding: 20px;
+  border-radius: 10px;
+  color: #929197;
+  background: rgba(255,255,255,.035);
+  font-size: 12px;
+  text-align: center;
+}
+.video-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  margin-top: 24px;
+  border-radius: 12px;
+  background: #000;
+  object-fit: contain;
+}
 .video-canvas[hidden] { display: none; }
-
 .torrent-results { min-width: 0; }
-.torrent-results-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 9px; color: #85838b; font-size: 11px; }
+.torrent-results-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 9px;
+  color: #85838b;
+  font-size: 11px;
+}
 .torrent-results-meta strong { color: #e8e5e0; font-variant-numeric: tabular-nums; }
-.torrent-progress { width: 100%; height: 3px; margin-bottom: 14px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.08); }
-.torrent-progress-value { height: 100%; border-radius: inherit; background: #d6a64b; transition: width .2s ease; }
-@media (max-width: 620px) {
+.torrent-progress {
+  width: 100%;
+  height: 3px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255,255,255,.08);
+}
+.torrent-progress-value {
+  height: 100%;
+  border-radius: inherit;
+  background: #d6a64b;
+  transition: width .2s ease;
+}
+@media (max-width: 640px) {
+  .catalog-scroll { overflow: visible; padding-right: 0; }
+  .torrent-card { padding: 13px; }
+  .torrent-card h3 { font-size: 12px; }
   .torrent-results-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
