@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 
 interface CustomSelectProps<T extends string> {
   value: T
@@ -36,7 +36,7 @@ export function CustomSelect<T extends string>({ value, options, onChange, ariaL
     setOpen(false)
   }
 
-  function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+  function handleTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!open) {
