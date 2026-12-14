@@ -136,3 +136,84 @@
   .torrent-card h3 { font-size: 12px; }
   .torrent-results-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
 }
+
+
+/* Compact Lampa-inspired result rows */
+.catalog-scroll {
+  padding: 4px 8px 20px 0;
+  scrollbar-color: #41444c transparent;
+}
+.torrent-grid { gap: 3px; }
+.torrent-card {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas:
+    "title title"
+    "badges badges"
+    "bottom source";
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 7px;
+  min-height: 0;
+  padding: 13px 15px;
+  border-radius: 7px;
+  background: rgba(255,255,255,.025);
+  outline: 0;
+  border-bottom: 1px solid rgba(255,255,255,.045);
+  transition: background .14s ease, box-shadow .14s ease;
+}
+.torrent-card:hover {
+  background: rgba(255,255,255,.065);
+  box-shadow: inset 3px 0 #c9955e;
+}
+.torrent-card:focus-visible {
+  outline: 1px solid rgba(214,154,87,.65);
+  outline-offset: -1px;
+}
+.torrent-card h3 {
+  grid-area: title;
+  margin: 0;
+  color: #e9e9eb;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.torrent-badges {
+  grid-area: badges;
+  gap: 5px;
+  margin: 0;
+}
+.torrent-badge {
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #aeb0b7;
+  background: rgba(255,255,255,.065);
+  font-size: 9px;
+}
+.torrent-badge.quality { color: #9ac69e; background: rgba(131,183,140,.1); }
+.torrent-badge.voice { color: #d8b18a; background: rgba(214,154,87,.09); }
+.torrent-card-bottom {
+  grid-area: bottom;
+  justify-content: flex-start;
+  gap: 16px;
+  margin: 0;
+}
+.torrent-size, .torrent-stats { font-size: 10px; }
+.torrent-sources {
+  grid-area: source;
+  margin: 0;
+  padding: 0;
+  color: #777b84;
+  font-size: 9px;
+  text-align: right;
+}
+@media (max-width: 640px) {
+  .catalog-scroll { padding: 2px 0 18px; }
+  .torrent-card {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: "title" "badges" "bottom" "source";
+    row-gap: 8px;
+    padding: 12px 11px;
+  }
+  .torrent-sources { text-align: left; }
+}
