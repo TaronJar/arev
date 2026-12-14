@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import type { TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
+import type { TmdbDetails, TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
 
 const API_KEY = '4ef0d7355d9ffb5151e987764708ce96'
 const API_MIRRORS = [
@@ -19,7 +19,7 @@ async function request<T>(path: string): Promise<T> {
   const errors: string[] = []
 
   for (const mirror of API_MIRRORS) {
-    const url = new URL(path.replace(/^\/+/, ''), mirror)
+    const url = new URL(path.replace(/^\\/+/, ''), mirror)
     url.searchParams.set('api_key', API_KEY)
     url.searchParams.set('language', 'ru-RU')
     url.searchParams.set('include_adult', 'false')
@@ -75,5 +75,18 @@ export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
   return cachedHome
 }
 
+export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Promise<TmdbDetails> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('Некорректный идентификатор фильма или сериала.')
+  }
+
+  return request<TmdbDetails>(`${mediaType}/${id}`)
+}
 
 ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
+ipcMain.handle('tmdb:get-details', (_event, id: unknown, mediaType: unknown) => {
+  if (mediaType !== 'movie' && mediaType !== 'tv') {
+    throw new Error('Неизвестный тип материала TMDB.')
+  }
+  return getTmdbDetails(Number(id), mediaType)
+})
