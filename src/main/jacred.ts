@@ -67,11 +67,11 @@ function parseMetadata(value: unknown): JacRedMetadata {
   }
 }
 
-export async function searchJacRed(query: string): Promise<TorrentResult[]> {
+export async function searchJacRed(query: string, configuredBaseUrl?: string): Promise<TorrentResult[]> {
   const normalizedQuery = query.trim()
   if (!normalizedQuery) return []
 
-  const baseUrl = (process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
+  const baseUrl = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
   const endpoint = new URL('/api/v2.0/indexers/all/results', baseUrl)
   endpoint.searchParams.set('query', normalizedQuery)
 
@@ -82,10 +82,18 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
   const apiKey = process.env.AREV_JACRED_API_KEY?.trim()
   if (apiKey) headers['X-Api-Key'] = apiKey
 
-  const response = await fetch(endpoint, {
-    headers,
-    signal: AbortSignal.timeout(20_000)
-  })
+  let response: Response
+  try {
+    response = await fetch(endpoint, {
+      headers,
+      signal: AbortSignal.timeout(20_000)
+    })
+  } catch (error) {
+    const reason = error instanceof Error && error.name === 'TimeoutError'
+      ? 'Превышено время ожидания.'
+      : 'Не удалось установить соединение.'
+    throw new Error(reason + ' Сервер JacRed: ' + baseUrl + '. Проверьте подключение или замените адрес в настройках источника.')
+  }
 
   if (!response.ok) {
     if (response.status === 401) {
