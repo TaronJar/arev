@@ -119,3 +119,19 @@
   .lampa-content .media-info-panel { display: none; }
   .lampa-content .catalog-main { min-height: 0; flex: 1; padding: 15px 14px; }
 }
+
+
+/* Seamless shell: remove panel seams and edge strokes */
+.lampa-sidebar,
+.lampa-head {
+  border: 0 !important;
+  box-shadow: none;
+}
+.lampa-sidebar { background: rgba(255,255,255,.08); }
+.lampa-head { background: rgba(255,255,255,.08); }
+.lampa-nav-item.active {
+  border-color: transparent;
+  box-shadow: none;
+}
+.lampa-content,
+.lampa-main { border: 0; }
