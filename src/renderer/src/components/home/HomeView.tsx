@@ -503,30 +503,29 @@ export default function HomeView() {
 
       {selected && (
         <div
-          className={`details-backdrop${detailsClosing ? ' details-backdrop--closing' : ''}`}
-          onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails() }}
+          className={`details-page${detailsClosing ? ' details-page--closing' : ''}`}
         >
-          <section className={`details-panel${detailsClosing ? ' details-panel--closing' : ''}`} role="dialog" aria-modal="true" aria-label={mediaTitle(selected)}>
-            <button className="details-panel__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
+          <section className={`details-page__content${detailsClosing ? ' details-page__content--closing' : ''}`} aria-label={mediaTitle(selected)}>
+            <button className="details-page__content__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
             <div
-              className="details-panel__image"
+              className="details-page__content__image"
               style={(details?.backdrop_path || selected.backdrop_path) ? {
                 backgroundImage: `linear-gradient(0deg, rgba(20,20,20,.98) 0%, rgba(20,20,20,.2) 78%, rgba(20,20,20,.08) 100%), url("${backdropUrl(details?.backdrop_path || selected.backdrop_path)}")`
               } : undefined}
             />
-            <div className="details-panel__body">
+            <div className="details-page__content__body">
               {detailsLoading && <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div>}
-              <div className="details-panel__heading">
+              <div className="details-page__content__heading">
                 <h2>{mediaTitle(details || selected)}</h2>
-                <div className="details-panel__facts">
+                <div className="details-page__content__facts">
                   {releaseYear(details || selected) || 'Год неизвестен'}
                   {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
                   {details?.runtime ? ` · ${details.runtime} мин.` : ''}
                   {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
                 </div>
               </div>
-              {details?.tagline && <p className="details-panel__tagline">{details.tagline}</p>}
-              <div className="details-panel__actions">
+              {details?.tagline && <p className="details-page__content__tagline">{details.tagline}</p>}
+              <div className="details-page__content__actions">
                 <button className="details-action details-action--primary" onClick={() => void findTorrents()} disabled={torrentLoading}>
                   {torrentLoading ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />}
                   Смотреть
@@ -558,8 +557,8 @@ export default function HomeView() {
                 </div>
               )}
               {details?.overview || selected.overview
-                ? <p className="details-panel__overview">{details?.overview || selected.overview}</p>
-                : !detailsLoading && <p className="details-panel__overview">Описание пока недоступно.</p>}
+                ? <p className="details-page__content__overview">{details?.overview || selected.overview}</p>
+                : !detailsLoading && <p className="details-page__content__overview">Описание пока недоступно.</p>}
               {details?.genres?.length ? <div className="details-genres">{details.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div> : null}
               <section className="details-similar">
                 <h3>Похожие</h3>
