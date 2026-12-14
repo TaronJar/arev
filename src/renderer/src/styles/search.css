@@ -11,7 +11,7 @@ h1 span { color: #d69a57; }
   display: flex;
   min-height: 54px;
   align-items: center;
-  padding: 0 34px 0 14px;
+  padding: 0 14px;
   border-radius: 11px;
   color: #eeeae4;
   background: rgba(255,255,255,.07);
@@ -22,18 +22,7 @@ h1 span { color: #d69a57; }
 .catalog-sort-control:focus-within {
   background: rgba(214,154,87,.14);
 }
-.catalog-sort-control::after {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid #b9a38a;
-  border-bottom: 1.5px solid #b9a38a;
-  content: '';
-  pointer-events: none;
-  transform: translateY(-70%) rotate(45deg);
-}
+.catalog-sort-control::after { content: none; }
 .custom-select {
   position: relative;
   max-width: 150px;
