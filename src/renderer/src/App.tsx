@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { FilterState, TorrentResult } from './types/catalog'
 import { getFilterOptions, filterTorrents } from './services/torrentFilters'
-import { AppHeader } from './components/layout/AppHeader'
 import { MediaInfoPanel } from './components/layout/MediaInfoPanel'
 import { SearchForm } from './components/search/SearchForm'
 import { SearchStatus } from './components/search/SearchStatus'
@@ -163,7 +162,7 @@ export default function App() {
             </header>
             <div className="lampa-content">
               {showHome ? (
-                <HomeView onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
+                <HomeView />
               ) : (
                 <section className="search-view">
                   <div className="catalog-workspace">
