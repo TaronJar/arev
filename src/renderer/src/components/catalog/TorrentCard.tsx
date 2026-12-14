@@ -12,9 +12,11 @@ function formatSize(bytes: number): string {
   return size.toFixed(unit === 0 ? 0 : 1) + ' ' + units[unit]
 }
 
-export function TorrentCard({ torrent }: { torrent: TorrentResult }) {
+export function TorrentCard({ torrent, onPlay }: { torrent: TorrentResult; onPlay: (torrent: TorrentResult) => void }) {
   return (
-    <article className="torrent-card" key={torrent.id}>
+    <article className="torrent-card" key={torrent.id} role="button" tabIndex={0} aria-label={'Воспроизвести ' + torrent.title} onClick={() => onPlay(torrent)} onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPlay(torrent) }
+    }}>
       <h3>{torrent.title}</h3>
       <div className="torrent-badges">
         {typeof torrent.metadata.quality === 'number' && <span className="torrent-badge quality">{torrent.metadata.quality}p</span>}
