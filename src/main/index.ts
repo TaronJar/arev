@@ -1,6 +1,6 @@
 import { app, BrowserWindow, ipcMain, sharedTexture } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
@@ -8,11 +8,61 @@ import { searchJacRed } from './jacred'
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 
+const defaultJacRedUrl = 'https://jac.red'
+let jacRedBaseUrl = defaultJacRedUrl
+
+function normalizeJacRedUrl(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new TypeError('Укажите адрес сервера JacRed.')
+  }
+  let parsed: URL
+  try {
+    parsed = new URL(value.trim())
+  } catch {
+    throw new TypeError('Некорректный адрес сервера.')
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+    throw new TypeError('Используйте корректный HTTP- или HTTPS-адрес без логина и пароля.')
+  }
+  return parsed.toString().replace(/\\/+$/, '')
+}
+
+function loadJacRedSettings() {
+  const settingsPath = join(app.getPath('userData'), 'settings.json')
+  try {
+    const settings = JSON.parse(readFileSync(settingsPath, 'utf8')) as { jacRedUrl?: unknown }
+    jacRedBaseUrl = normalizeJacRedUrl(settings.jacRedUrl || defaultJacRedUrl)
+  } catch {
+    jacRedBaseUrl = process.env.AREV_JACRED_URL
+      ? normalizeJacRedUrl(process.env.AREV_JACRED_URL)
+      : defaultJacRedUrl
+  }
+}
+
+ipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
+
+ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
+  jacRedBaseUrl = normalizeJacRedUrl(value)
+  const settingsPath = join(app.getPath('userData'), 'settings.json')
+  writeFileSync(settingsPath, JSON.stringify({ jacRedUrl: jacRedBaseUrl }, null, 2), 'utf8')
+  return { baseUrl: jacRedBaseUrl }
+})
+
+ipcMain.handle('jacred:test-server', async (_event, value: unknown) => {
+  const baseUrl = normalizeJacRedUrl(value)
+  try {
+    const response = await fetch(baseUrl, { signal: AbortSignal.timeout(8_000) })
+    return { ok: true, status: response.status, baseUrl }
+  } catch {
+    throw new Error('Сервер не ответил: ' + baseUrl)
+  }
+})
+
 ipcMain.handle('jacred:search', (_event, query: unknown) => {
   if (typeof query !== 'string') {
     throw new TypeError('Поисковый запрос должен быть строкой.')
   }
-  return searchJacRed(query)
+  return searchJacRed(query, jacRedBaseUrl)
 })
 
 let mpv: Mpv | null = null
@@ -207,6 +257,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  loadJacRedSettings()
   initializeMpv()
   createWindow()
   void startTorrServer().catch((error: unknown) => {
