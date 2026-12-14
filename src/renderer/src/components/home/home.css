@@ -42,11 +42,12 @@ button { color: inherit; }
 @keyframes hero-backdrop-fade { from { opacity: 0; } to { opacity: 1; } }
 .hero__content { position: relative; z-index: 1; width: min(590px, 62vw); height: 380px; min-height: 380px; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 60px; overflow: hidden; animation: hero-content-fade .35s ease both; }
 @keyframes hero-content-fade { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-.hero__arrow { position: absolute; z-index: 3; top: 50%; width: 44px; height: 64px; display: grid; place-items: center; border: 0; border-radius: 0; background: transparent; color: #fff; opacity: 0; cursor: pointer; transform: translateY(-50%); transition: opacity .22s ease; }
+.hero__arrow { position: absolute; z-index: 3; top: 50%; width: 44px; height: 64px; display: grid; place-items: center; border: 0; border-radius: 0; background: transparent; color: #fff; opacity: 0; cursor: pointer; transform: translateY(-50%) scale(1); transform-origin: center; transition: opacity .22s ease, transform .22s ease; }
 .hero__arrow--left { left: 18px; }
 .hero__arrow--right { right: 18px; }
 .hero:hover .hero__arrow, .hero__arrow:focus-visible { opacity: 1; }
-.hero__arrow:hover { background: transparent; }
+.hero__arrow:hover { background: transparent; transform: translateY(-50%) scale(1.2); }
+.hero__arrow:focus-visible { outline: none; transform: translateY(-50%) scale(1.2); }
 .hero__indicators { position: absolute; z-index: 4; right: 4.2vw; bottom: 28px; display: flex; align-items: center; gap: 8px; }
 .hero__indicator { position: relative; width: 8px; height: 8px; overflow: hidden; border: 0; border-radius: 999px; padding: 0; background: rgba(255,255,255,.35); cursor: pointer; transition: width .25s ease, background .25s ease; }
 .hero__indicator--active { width: 28px; background: rgba(255,255,255,.96); box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
@@ -66,8 +67,8 @@ button { color: inherit; }
 .movie-row__heading h2 { margin: 0; color: #e5e5e5; font-size: 19px; font-weight: 700; letter-spacing: -.25px; }
 .movie-row__arrows { display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
 .movie-row:hover .movie-row__arrows { opacity: 1; }
-.movie-row__arrows button { width: 34px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 5px; background: rgba(20,20,20,.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: white; cursor: pointer; }
-.movie-row__arrows button:hover { background: rgba(20,20,20,.72); }
+.movie-row__arrows button { width: 34px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 0; padding: 0; background: transparent; color: white; cursor: pointer; transform: scale(1); transform-origin: center; transition: transform .2s ease, color .2s ease; }
+.movie-row__arrows button:hover, .movie-row__arrows button:focus-visible { background: transparent; color: #fff; transform: scale(1.2); outline: none; }
 .movie-row__arrows svg { width: 17px; height: 17px; }
 .movie-row__viewport {
   position: relative;
