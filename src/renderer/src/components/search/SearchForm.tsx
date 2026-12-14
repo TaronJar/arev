@@ -1,4 +1,7 @@
 import type { FormEvent } from 'react'
+import { ArrowUpRight, Search, X } from 'lucide-react'
+import { Button } from '../ui/button'
+import { Input } from '../ui/input'
 
 interface SearchFormProps {
   query: string
@@ -11,24 +14,26 @@ export function SearchForm({ query, loading, onQueryChange, onSubmit }: SearchFo
   return (
     <form className="search-form" onSubmit={onSubmit}>
       <div className="search-input-wrap">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.8" />
-          <path d="m16 16 4.2 4.2" />
-        </svg>
-        <input
+        <Search aria-hidden="true" />
+        <Input
           autoFocus
+          className="search-field"
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder="Название фильма или сериала"
           aria-label="Название фильма или сериала"
         />
-        {query && <button className="clear-button" type="button" onClick={() => onQueryChange('')} aria-label="Очистить поиск">×</button>}
+        {query && (
+          <Button className="clear-button" variant="ghost" size="icon" type="button" onClick={() => onQueryChange('')} aria-label="Очистить поиск">
+            <X />
+          </Button>
+        )}
       </div>
-      <button className="search-button" type="submit" disabled={!query.trim() || loading}>
+      <Button className="search-button" variant="secondary" type="submit" disabled={!query.trim() || loading}>
         {loading ? 'Поиск…' : 'Найти'}
-        {!loading && <span aria-hidden="true">↗</span>}
-      </button>
+        {!loading && <ArrowUpRight aria-hidden="true" />}
+      </Button>
     </form>
   )
 }
