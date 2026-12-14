@@ -98,7 +98,8 @@
   left: 50%;
   display: flex;
   width: min(560px, calc(100vw - 48px));
-  height: min(720px, calc(100vh - 48px));
+  height: auto;
+  max-height: min(720px, calc(100vh - 48px));
   flex-direction: column;
   overflow: hidden;
   border: 0;
@@ -135,7 +136,7 @@
   cursor: pointer;
 }
 .filter-drawer-content {
-  flex: 1;
+  flex: 0 1 auto;
   width: 100%;
   box-sizing: border-box;
   min-height: 0;
@@ -256,7 +257,7 @@
   .filter-trigger span:not(.filter-trigger-count) { display: none; }
 }
 @media (max-width: 520px) {
-  .filter-drawer { width: calc(100vw - 24px); height: calc(100vh - 24px); border-radius: 15px; }
+  .filter-drawer { width: calc(100vw - 24px); max-height: calc(100vh - 24px); border-radius: 15px; }
   .filter-drawer-header { padding: 20px 18px 16px; }
   .filter-drawer-content { padding: 8px 0 18px; }
   .filter-drawer-footer { padding: 13px 15px; }
