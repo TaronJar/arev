@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { TmdbDetails, TmdbHomeData, TmdbMedia, TmdbHomeRow } from '../../../../shared/tmdb'
 
@@ -75,22 +75,35 @@ function Poster({ media }: { media: TmdbMedia }) {
   )
 }
 
-function MediaRow({ row, onSelect }: { row: TmdbHomeRow; onSelect: (media: TmdbMedia, type: MediaType) => void }) {
+function MediaRow({ row, rowIndex, onSelect }: { row: TmdbHomeRow; rowIndex: number; onSelect: (media: TmdbMedia, type: MediaType) => void }) {
+  function handleCardKeyDown(event: KeyboardEvent<HTMLButtonElement>, cardIndex: number) {
+    const direction = event.key === 'ArrowLeft' ? [0, -1] : event.key === 'ArrowRight' ? [0, 1] : event.key === 'ArrowUp' ? [-1, 0] : event.key === 'ArrowDown' ? [1, 0] : null
+    if (!direction) return
+    event.preventDefault()
+    const rowCount = document.querySelectorAll('[data-media-row]').length
+    const nextRow = Math.max(0, Math.min(rowIndex + direction[0], rowCount - 1))
+    const nextIndex = direction[0] === 0 ? Math.max(0, Math.min(cardIndex + direction[1], row.items.length - 1)) : cardIndex
+    const next = document.querySelector<HTMLButtonElement>('[data-media-row="' + nextRow + '"] [data-media-card="' + nextIndex + '"]')
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  }
   return (
-    <section className="tmdb-row" aria-label={row.title}>
+    <section className="tmdb-row" aria-label={row.title} data-media-row={rowIndex}>
       <div className="tmdb-row-heading">
         <h2>{row.title}</h2>
         <span>{row.items.length}</span>
       </div>
       <div className="tmdb-row-scroller">
-        {row.items.map((media) => {
+        {row.items.map((media, cardIndex) => {
           const mediaType: MediaType = row.id === 'tv' ? 'tv' : row.id === 'movies' ? 'movie' : media.media_type === 'tv' ? 'tv' : 'movie'
           return (
             <button
               className="tmdb-card"
+              data-media-card={cardIndex}
               key={`${row.id}-${media.id}`}
               type="button"
               onClick={() => onSelect(media, mediaType)}
+              onKeyDown={(event) => handleCardKeyDown(event, cardIndex)}
               aria-label={`Подробнее: ${mediaTitle(media)}`}
             >
               <Poster media={media} />
@@ -267,7 +280,7 @@ export function HomeView() {
             )}
             {home && (
               <div className="tmdb-home-rows">
-                {home.rows.map((row) => <MediaRow row={row} key={row.id} onSelect={openDetails} />)}
+                {home.rows.map((row, rowIndex) => <MediaRow row={row} rowIndex={rowIndex} key={row.id} onSelect={openDetails} />)}
               </div>
             )}
             {loading && home && <span className="tmdb-refresh-indicator">Обновляем каталог…</span>}
