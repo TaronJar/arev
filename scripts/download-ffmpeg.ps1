@@ -4,14 +4,14 @@ $ErrorActionPreference = 'Stop'
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $destination = Join-Path $projectRoot 'resources\ffmpeg\bin'
-$downloadUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+$downloadUrl = 'https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-lgpl-9.1.zip'
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('arev-ffmpeg-' + [guid]::NewGuid().ToString('N'))
 $archivePath = Join-Path $tempRoot 'ffmpeg.zip'
 $extractPath = Join-Path $tempRoot 'extracted'
 
 try {
     New-Item -ItemType Directory -Path $tempRoot -Force | Out-Null
-    Write-Host 'Downloading FFmpeg Essentials for Windows x64...'
+    Write-Host 'Downloading FFmpeg 9.1 LGPL static build from GitHub (Windows x64)...'
     Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath
 
     Write-Host 'Extracting archive...'
