@@ -143,3 +143,91 @@
 .filter-chip:last-child.is-active {
   box-shadow: inset 3px 0 0 #d69a57;
 }
+
+
+/* Drill-down navigation for filter categories */
+.filter-drawer-heading-content { min-width: 0; }
+.filter-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 15px;
+  padding: 0;
+  border: 0;
+  color: #d6a66f;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filter-back-button span { font-size: 21px; line-height: 10px; }
+.filter-category-list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+}
+.filter-category-row {
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 15px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.075);
+  transition: background .15s ease;
+}
+.filter-category-row:last-child { box-shadow: none; }
+.filter-category-row:hover { background: rgba(255,255,255,.045); }
+.filter-category-row .filter-tile-icon { margin: 0; }
+.filter-category-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.filter-category-copy strong {
+  color: #e9e5df;
+  font-size: 12px;
+  font-weight: 650;
+}
+.filter-category-copy small {
+  overflow: hidden;
+  color: #85838b;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-category-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #d6a66f;
+  font-size: 10px;
+}
+.filter-category-meta span { color: #77767d; font-size: 20px; line-height: 1; }
+.filter-category-detail { display: flex; flex-direction: column; gap: 12px; }
+.filter-category-detail .filter-chips {
+  border-radius: 10px;
+}
+.filter-category-detail .filter-chip {
+  min-height: 43px;
+  padding: 12px 14px;
+  font-size: 12px;
+}
+.filter-field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #c9c6c2;
+  font-size: 12px;
+}
+.filter-field-label .seed-input,
+.filter-field-label .sort-select { min-height: 43px; font-size: 12px; }
