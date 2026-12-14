@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { WheelEvent } from 'react'
+import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,6 +22,8 @@ type Shelf = {
   items: TmdbMedia[]
 }
 
+type HoverOrigin = 'left' | 'center' | 'right'
+
 function mediaTitle(item: TmdbMedia) {
   return item.title || item.name || 'Без названия'
 }
@@ -31,13 +33,23 @@ function releaseYear(item: TmdbMedia) {
   return date ? date.slice(0, 4) : ''
 }
 
-function MovieCard({ item, onSelect }: { item: TmdbMedia; onSelect: (item: TmdbMedia) => void }) {
+function MovieCard({ item, onSelect, origin, onActivate }: {
+  item: TmdbMedia
+  onSelect: (item: TmdbMedia) => void
+  origin: HoverOrigin
+  onActivate: (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>) => void
+}) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const imagePath = item.backdrop_path || item.poster_path
 
   return (
-    <button className="movie-card" onClick={() => onSelect(item)}>
+    <button
+      className={`movie-card movie-card--origin-${origin}`}
+      onClick={() => onSelect(item)}
+      onPointerEnter={onActivate}
+      onFocus={onActivate}
+    >
       <div className="movie-card__visual">
         {!imageLoaded && !imageFailed && <span className="movie-card__image-skeleton" />}
         {imagePath && !imageFailed ? (
@@ -64,6 +76,19 @@ function MovieCard({ item, onSelect }: { item: TmdbMedia; onSelect: (item: TmdbM
 function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void }) {
   const railRef = useRef<HTMLDivElement>(null)
 
+  const getHoverOrigin = (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
+    const rail = railRef.current
+    if (!rail) return 'center'
+
+    const cardRect = event.currentTarget.getBoundingClientRect()
+    const railRect = rail.getBoundingClientRect()
+    const edgeZone = Math.min(cardRect.width * 0.35, 100)
+
+    if (cardRect.left - railRect.left < edgeZone) return 'left'
+    if (railRect.right - cardRect.right < edgeZone) return 'right'
+    return 'center'
+  }
+
   const move = (direction: -1 | 1) => {
     if (!railRef.current) return
     railRef.current.scrollBy({ left: direction * railRef.current.clientWidth * 0.82, behavior: 'smooth' })
@@ -87,7 +112,16 @@ function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedi
       <div className="movie-row__viewport">
         <div className="movie-row__rail" ref={railRef} onWheel={handleWheel}>
           {shelf.items.map((item) => (
-            <MovieCard key={item.id + (item.media_type || '')} item={item} onSelect={onSelect} />
+            <MovieCard
+              key={item.id + (item.media_type || '')}
+              item={item}
+              onSelect={onSelect}
+              origin="center"
+              onActivate={(event) => {
+                const origin = getHoverOrigin(event)
+                event.currentTarget.dataset.hoverOrigin = origin
+              }}
+            />
           ))}
         </div>
       </div>
