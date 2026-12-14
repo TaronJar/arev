@@ -132,14 +132,7 @@ export default function App() {
       {!playerOpen && (
         <>
           {showHome ? (
-            <HomeView
-              query={query}
-              loading={loading}
-              error={error}
-              onQueryChange={setQuery}
-              onSubmit={handleSubmit}
-              onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }}
-            />
+            <HomeView onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
           ) : (
             <>
               <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
