@@ -45,7 +45,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
 
   if (!open) return null
 
-  const categories: { key: CategoryKey; title: string; description: string; icon: string; count: number; summary: string }[] = [
+  const categoryItems: { key: CategoryKey; title: string; description: string; icon: string; count: number; summary: string }[] = [
     { key: 'qualities', title: 'Качество', description: 'Разрешение видео', icon: 'HD', count: options.qualities.length, summary: filters.qualities.join(', ') },
     { key: 'voices', title: 'Озвучка', description: 'Язык и студия', icon: '♫', count: options.voices.length, summary: filters.voices.join(', ') },
     { key: 'videoTypes', title: 'Тип видео', description: 'Формат релиза', icon: '▤', count: options.videoTypes.length, summary: filters.videoTypes.join(', ') },
@@ -53,7 +53,8 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
     { key: 'trackers', title: 'Трекеры', description: 'Источник раздачи', icon: '◎', count: options.trackers.length, summary: filters.trackers.join(', ') },
     { key: 'minimumSeeders', title: 'Минимум сидов', description: 'Отсеять малопопулярные раздачи', icon: '↑', count: 1, summary: Number(filters.minimumSeeders) > 0 ? filters.minimumSeeders : '' },
     { key: 'sortMode', title: 'Сортировка', description: 'Порядок результатов', icon: '⇅', count: 1, summary: filters.sortMode === 'seeders' ? 'Больше сидов' : filters.sortMode === 'size' ? 'Больший размер' : 'Выше качество' }
-  ].filter((category) => ['minimumSeeders', 'sortMode'].includes(category.key) || category.count > 0)
+  ]
+  const categories = categoryItems.filter((category) => category.key === 'minimumSeeders' || category.key === 'sortMode' || category.count > 0)
 
   const currentCategory = categories.find((category) => category.key === activeCategory)
 
