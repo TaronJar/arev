@@ -27,10 +27,12 @@
   padding: 14px 16px 13px;
   border-radius: 11px;
   background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.022));
-  transition: background .18s ease;
+  transition: background .18s ease, outline-color .18s ease;
 }
 .torrent-card:hover {
   background: linear-gradient(145deg, rgba(214,154,87,.09), rgba(255,255,255,.03));
+  outline: 1px solid rgba(214,154,87,.42);
+  outline-offset: 3px;
 }
 .torrent-card h3 {
   display: -webkit-box;
