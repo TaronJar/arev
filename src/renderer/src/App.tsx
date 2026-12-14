@@ -7,6 +7,7 @@ import { SearchForm } from './components/search/SearchForm'
 import { SearchStatus } from './components/search/SearchStatus'
 import { FiltersPanel } from './components/filters/FiltersPanel'
 import { TorrentList } from './components/catalog/TorrentList'
+import { CustomSelect } from './components/CustomSelect'
 
 const initialFilters: FilterState = {
   qualities: [],
@@ -108,11 +109,16 @@ export default function App() {
               <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
               {searched && !error && <div className="catalog-toolbar-actions">
                 <label className="catalog-sort-control">
-                  <select className="catalog-sort-select" aria-label="Порядок результатов" value={filters.sortMode} onChange={(event) => updateFilter('sortMode', event.target.value as FilterState['sortMode'])}>
-                    <option value="seeders">По сидам</option>
-                    <option value="size">По размеру</option>
-                    <option value="quality">По качеству</option>
-                  </select>
+                  <CustomSelect
+                    ariaLabel="Порядок результатов"
+                    value={filters.sortMode}
+                    onChange={(value) => updateFilter('sortMode', value)}
+                    options={[
+                      { value: 'seeders', label: 'По сидам' },
+                      { value: 'size', label: 'По размеру' },
+                      { value: 'quality', label: 'По качеству' }
+                    ]}
+                  />
                 </label>
                 <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
