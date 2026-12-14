@@ -1,3 +1,11 @@
+export interface JacRedMetadata {
+  quality?: number
+  videoType?: string
+  voices: string[]
+  contentTypes: string[]
+  sizeName?: string
+}
+
 export interface TorrentResult {
   id: string
   title: string
@@ -9,4 +17,5 @@ export interface TorrentResult {
   magnetUri: string
   downloadUrl: string
   infoUrl: string
+  metadata: JacRedMetadata
 }
