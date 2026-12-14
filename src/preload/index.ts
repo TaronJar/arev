@@ -27,5 +27,12 @@ contextBridge.exposeInMainWorld('arev', {
   searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
   getJacRedSettings: () => ipcRenderer.invoke('jacred:get-settings'),
   saveJacRedSettings: (url: string) => ipcRenderer.invoke('jacred:save-settings', url),
-  testJacRedServer: (url: string) => ipcRenderer.invoke('jacred:test-server', url)
+  testJacRedServer: (url: string) => ipcRenderer.invoke('jacred:test-server', url),
+  playTorrent: (magnet: string, title: string) => ipcRenderer.invoke('player:play-torrent', magnet, title),
+  stopPlayer: () => ipcRenderer.invoke('player:stop'),
+  onPlayerEvent: (callback: (event: { type: string; reason?: string; error?: string }) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: { type: string; reason?: string; error?: string }) => callback(payload)
+    ipcRenderer.on('player:event', listener)
+    return () => ipcRenderer.removeListener('player:event', listener)
+  }
 })
