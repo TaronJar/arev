@@ -101,7 +101,7 @@ button { color: inherit; }
   scroll-padding-right: 48px;
 }
 .movie-row__rail::-webkit-scrollbar { display: none; }
-.movie-card { position: relative; flex: 0 0 calc((100% - 60px) / 6); width: calc((100% - 60px) / 6); min-width: 0; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
+.movie-card { position: relative; flex: 0 0 160px; width: 160px; min-width: 160px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
 .movie-card[data-hover-origin="left"] { transform-origin: left center; }
 .movie-card[data-hover-origin="right"] { transform-origin: right center; }
 .movie-card[data-hover-origin="center"] { transform-origin: center center; }
@@ -121,7 +121,7 @@ button { color: inherit; }
 .hero--loading { overflow: hidden; background: #202020; }
 .hero__loading-glow { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.035) 42%, transparent 60%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
 .skeleton-rail { display: flex; gap: 12px; overflow: hidden; padding: 0 0 0 48px; }
-.skeleton-card { flex: 0 0 180px; min-width: 180px; aspect-ratio: 2 / 3; border-radius: 8px; background: linear-gradient(100deg, #222 20%, #303030 38%, #222 56%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+.skeleton-card { flex: 0 0 160px; min-width: 160px; aspect-ratio: 2 / 3; border-radius: 8px; background: linear-gradient(100deg, #222 20%, #303030 38%, #222 56%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
 @keyframes shimmer { to { background-position-x: -200%; } }
 .home-error, .empty-search { padding: 120px 5vw; color: #ddd; }
 .home-error h1 { font-size: 28px; }
@@ -146,14 +146,12 @@ button { color: inherit; }
 @media (max-width: 1050px) {
   .topbar__inner { gap: 25px; padding: 0 3vw; }
   .main-nav { gap: 15px; }
-  .skeleton-card { flex-basis: 170px; min-width: 170px; width: 170px; }
   .hero { padding-left: 3vw; }
 }
 @media (max-width: 900px) {
   .main-nav { gap: 10px; }
   .main-nav__item { font-size: 12px; }
   .search-box { width: 175px; }
-  .skeleton-card { flex-basis: 160px; min-width: 160px; width: 160px; }
 }
 
 
