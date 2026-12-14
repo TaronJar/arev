@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, sharedTexture } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
@@ -6,6 +6,7 @@ import Mpv from 'electron-libmpv'
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 
 let mpv: Mpv | null = null
+let mainWindow: BrowserWindow | null = null
 
 function initializeMpv() {
   try {
@@ -15,6 +16,56 @@ function initializeMpv() {
       height: 720,
       onEvent: (event) => {
         console.log('[mpv event]', event)
+      },
+      onFrame: (frame) => {
+        if (
+          frame.kind !== 'sharedTexture' ||
+          !frame.handle?.ntHandle ||
+          !mainWindow ||
+          mainWindow.isDestroyed()
+        ) {
+          mpv?.releaseFrame(frame.slotId, frame.generation)
+          return
+        }
+
+        try {
+          const importedSharedTexture = sharedTexture.importSharedTexture({
+            textureInfo: {
+              pixelFormat: frame.pixelFormat,
+              codedSize: {
+                width: frame.width,
+                height: frame.height
+              },
+              handle: {
+                ntHandle: frame.handle.ntHandle
+              },
+              timestamp: frame.timestamp
+            },
+            allReferencesReleased: () => {
+              mpv?.releaseFrame(frame.slotId, frame.generation)
+            }
+          })
+
+          void sharedTexture
+            .sendSharedTexture(
+              {
+                frame: mainWindow.webContents.mainFrame,
+                importedSharedTexture
+              },
+              frame.width,
+              frame.height
+            )
+            .then(() => {
+              importedSharedTexture.release()
+            })
+            .catch((error: unknown) => {
+              console.error('[mpv] Failed to send video frame:', error)
+              importedSharedTexture.release()
+            })
+        } catch (error) {
+          mpv?.releaseFrame(frame.slotId, frame.generation)
+          console.error('[mpv] Failed to import video frame:', error)
+        }
       }
     })
 
@@ -51,6 +102,12 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false
     }
+  })
+
+  mainWindow = window
+
+  window.on('closed', () => {
+    if (mainWindow === window) mainWindow = null
   })
 
   window.once('ready-to-show', () => window.show())
