@@ -1,10 +1,9 @@
 interface MediaInfoPanelProps {
   query: string
   searched: boolean
-  resultCount: number
 }
 
-export function MediaInfoPanel({ query, searched, resultCount }: MediaInfoPanelProps) {
+export function MediaInfoPanel({ query, searched }: MediaInfoPanelProps) {
   return (
     <aside className="media-info-panel">
       <div className="media-artwork" aria-hidden="true">
@@ -18,16 +17,13 @@ export function MediaInfoPanel({ query, searched, resultCount }: MediaInfoPanelP
       </div>
 
       <div className="media-info-copy">
-        <span className="media-info-kicker">{searched ? 'ПОИСК ЗАВЕРШЁН' : 'ВАША МЕДИАТЕКА'}</span>
         <h1>{query.trim() || 'Что будем смотреть?'}</h1>
-        <p>{searched
-          ? `Найдено раздач: ${resultCount}. Выберите подходящий релиз справа.`
-          : 'Введите название фильма или сериала, чтобы найти доступные раздачи.'}</p>
+        {!searched && <p>Введите название фильма или сериала, чтобы найти доступные раздачи.</p>}
       </div>
 
       <div className="media-info-foot">
         <span className={searched ? 'connection-indicator is-ready' : 'connection-indicator'} />
-        {searched ? 'JacRed · результаты поиска' : 'Готов к поиску'}
+        {searched ? 'Результаты поиска' : 'Готов к поиску'}
       </div>
     </aside>
   )
