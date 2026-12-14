@@ -1,67 +1,248 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { FilterState, TorrentResult } from './types/catalog'
+import { getFilterOptions, filterTorrents } from './services/torrentFilters'
+import { AppHeader } from './components/layout/AppHeader'
+import { MediaInfoPanel } from './components/layout/MediaInfoPanel'
+import { SearchForm } from './components/search/SearchForm'
+import { SearchStatus } from './components/search/SearchStatus'
+import { FiltersPanel } from './components/filters/FiltersPanel'
+import { TorrentList } from './components/catalog/TorrentList'
+import { Button } from './components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './components/ui/dialog'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
+import { PlayerView } from './components/player/PlayerView'
+
+const initialFilters: FilterState = {
+  qualities: [],
+  voices: [],
+  videoTypes: [],
+  contentTypes: [],
+  trackers: [],
+  sortMode: 'seeders'
+}
 
 export default function App() {
   const [query, setQuery] = useState('')
+  const [results, setResults] = useState<TorrentResult[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [searched, setSearched] = useState(false)
+  const [filters, setFilters] = useState<FilterState>(initialFilters)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [jacRedUrl, setJacRedUrl] = useState('https://jac.red')
+  const [settingsBusy, setSettingsBusy] = useState(false)
+  const [settingsMessage, setSettingsMessage] = useState('')
+  const [playerOpen, setPlayerOpen] = useState(false)
+  const [playingTitle, setPlayingTitle] = useState('')
+  const [playbackLoading, setPlaybackLoading] = useState(false)
+  const [playbackError, setPlaybackError] = useState('')
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    void window.arev.getJacRedSettings().then((settings) => setJacRedUrl(settings.baseUrl)).catch(() => {
+      setSettingsMessage('Не удалось загрузить настройки источника.')
+    })
+  }, [])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const searchQuery = query.trim()
+    if (!searchQuery || loading) return
+
+    setLoading(true)
+    setError('')
+    setResults([])
+    setSearched(false)
+    setFilters(initialFilters)
+
+    try {
+      const torrents = await window.arev.searchTorrents(searchQuery)
+      setResults(torrents)
+      setSearched(true)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Не удалось выполнить поиск JacRed.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const filterOptions = useMemo(() => getFilterOptions(results), [results])
+  const filteredResults = useMemo(() => filterTorrents(results, filters), [results, filters])
+  const activeFilterCount = filters.qualities.length + filters.voices.length + filters.videoTypes.length + filters.contentTypes.length + filters.trackers.length
+
+  function updateFilter<K extends keyof FilterState>(key: K, value: FilterState[K]) {
+    setFilters((current) => ({ ...current, [key]: value }))
+  }
+
+  async function testJacRedServer() {
+    setSettingsBusy(true)
+    setSettingsMessage('Проверяем API JacRed…')
+    try {
+      await window.arev.testJacRedServer(jacRedUrl)
+      setSettingsMessage('API JacRed отвечает.')
+    } catch (cause) {
+      setSettingsMessage(cause instanceof Error ? cause.message : 'Сервер не отвечает.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  async function saveJacRedServer() {
+    setSettingsBusy(true)
+    setSettingsMessage('')
+    try {
+      const result = await window.arev.saveJacRedSettings(jacRedUrl)
+      setJacRedUrl(result.baseUrl)
+      setSettingsMessage('Адрес источника сохранён.')
+      setError('')
+      setSettingsOpen(false)
+    } catch (cause) {
+      setSettingsMessage(cause instanceof Error ? cause.message : 'Не удалось сохранить адрес.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  async function handlePlayTorrent(torrent: TorrentResult) {
+    setPlayingTitle(torrent.title)
+    setPlaybackError('')
+    setPlaybackLoading(true)
+    setPlayerOpen(true)
+    try {
+      const result = await window.arev.playTorrent(torrent.magnetUri, torrent.title)
+      setPlayingTitle(result.title)
+    } catch (cause) {
+      setPlaybackError(cause instanceof Error ? cause.message : 'Не удалось запустить раздачу.')
+    } finally {
+      setPlaybackLoading(false)
+    }
+  }
+
+  async function handlePlayerBack() {
+    await window.arev.stopPlayer().catch(() => undefined)
+    setPlayerOpen(false)
+    setPlaybackError('')
   }
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#" aria-label="Arev home">arev<span>.</span></a>
-        <span className="topbar-caption">DESKTOP</span>
-      </header>
+      {!playerOpen && (
+        <>
+          <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
+          <section className="search-view">
+            <div className="catalog-workspace">
+              <MediaInfoPanel query={query} searched={searched && !error} />
 
-      <section className="search-view">
-        <div className="intro">
-          <span className="eyebrow">YOUR PERSONAL STREAMING SPACE</span>
-          <h1>Что будем<br /><span>смотреть?</span></h1>
-          <p>Найди фильм или сериал. Выбери раздачу. Смотри.</p>
-        </div>
+              <section className="catalog-main">
+                <div className="catalog-toolbar">
+                  <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
+                  {searched && !error && <div className="catalog-toolbar-actions">
+                    <div className="catalog-sort-control">
+                      <Select
+                        value={filters.sortMode}
+                        onValueChange={(value) => updateFilter('sortMode', value as FilterState['sortMode'])}
+                      >
+                        <SelectTrigger aria-label="Порядок результатов">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="seeders">По сидам</SelectItem>
+                          <SelectItem value="size">По размеру</SelectItem>
+                          <SelectItem value="quality">По качеству</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
+                      <span>Фильтр</span>
+                      {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
+                    </button>
+                  </div>}
+                </div>
 
-        <form className="search-form" onSubmit={handleSubmit}>
-          <div className="search-input-wrap">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.8" cy="10.8" r="6.8" />
-              <path d="m16 16 4.2 4.2" />
-            </svg>
-            <input
-              autoFocus
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Название фильма или сериала"
-              aria-label="Название фильма или сериала"
-            />
-            {query && (
-              <button
-                className="clear-button"
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Очистить поиск"
-              >
-                ×
-              </button>
-            )}
-          </div>
-          <button className="search-button" type="submit" disabled={!query.trim()}>
-            Найти
-            <span aria-hidden="true">↗</span>
-          </button>
-        </form>
+                <SearchStatus loading={loading} />
+                {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
 
-        <div className="search-hint">
-          <span className="status-dot" />
-          Поиск по торрент-источникам появится на следующем этапе
-        </div>
-      </section>
+                {searched && !error && (
+                  <section className="results-section" aria-live="polite">
+                    <div className="results-heading">
+                      <h2>Раздачи</h2>
+                      <span className="results-total">{filteredResults.length}</span>
+                    </div>
 
-      <footer className="footer">
-        <span>AREV <span className="footer-muted">·</span> 0.1.0</span>
-        <span className="footer-muted">MADE FOR MOVIE NIGHTS</span>
-      </footer>
+                    {results.length === 0 ? (
+                      <p className="empty-results">По этому запросу ничего не найдено.</p>
+                    ) : (
+                      <div className="catalog-results">
+                        <div className="catalog-scroll">
+                          <TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} />
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {!searched && !loading && !error && (
+                  <div className="catalog-empty-state">
+                    <span className="empty-state-icon">⌕</span>
+                    <h2>Найдите, что посмотреть</h2>
+                    <p>Введите название фильма или сериала. Arev соберёт подходящие раздачи из подключённых источников.</p>
+                  </div>
+                )}
+
+                <FiltersPanel
+                  open={filtersOpen}
+                  options={filterOptions}
+                  filters={filters}
+                  onChange={updateFilter}
+                  onReset={() => setFilters(initialFilters)}
+                  onClose={() => setFiltersOpen(false)}
+                />
+
+                <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <span className="text-[9px] font-bold tracking-[1.4px] text-[#c18a53]">AREV · ИСТОЧНИКИ</span>
+                      <DialogTitle>Сервер поиска</DialogTitle>
+                      <DialogDescription>
+                        Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="grid gap-2">
+                      <label className="text-[11px] font-semibold text-[#c9c6c2]" htmlFor="jacred-server-url">Адрес сервера</label>
+                      <input
+                        id="jacred-server-url"
+                        className="h-11 w-full rounded-lg border border-white/10 bg-white/[0.055] px-3 text-xs text-[#eeeae4] outline-none transition-colors placeholder:text-[#77767d] focus:border-[#d69a57]/60 focus:ring-2 focus:ring-[#d69a57]/15"
+                        type="url"
+                        value={jacRedUrl}
+                        onChange={(event) => setJacRedUrl(event.target.value)}
+                        placeholder="https://jac.red"
+                        spellCheck={false}
+                      />
+                    </div>
+
+                    <DialogFooter>
+                      <Button variant="secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>
+                        Проверить
+                      </Button>
+                      <Button onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>
+                        Сохранить
+                      </Button>
+                    </DialogFooter>
+                    {settingsMessage && <p className="m-0 text-xs leading-relaxed text-[#e4b47e]" role="status">{settingsMessage}</p>}
+                    <p className="m-0 text-[10px] leading-relaxed text-[#85838b]">
+                      Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.
+                    </p>
+                  </DialogContent>
+                </Dialog>
+              </section>
+            </div>
+          </section>
+        </>
+      )}
+
+      {playerOpen && <PlayerView title={playingTitle} loading={playbackLoading} error={playbackError} onBack={() => void handlePlayerBack()} />}
     </main>
   )
 }
