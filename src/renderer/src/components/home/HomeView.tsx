@@ -187,17 +187,27 @@ export default function HomeView() {
 
   const visibleShelves = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ru')
+    const shownInEarlierShelves = new Set<string>()
+
     return shelves
-      .map((shelf) => ({
-        ...shelf,
-        items: shelf.items.filter((item) => {
+      .map((shelf) => {
+        const items = shelf.items.filter((item) => {
+          const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
+          const itemKey = `${mediaType}:${item.id}`
           const isHeroDuplicate = shelf.id === 'trending' && hero
             && item.id === hero.id
-            && (item.media_type || (item.name ? 'tv' : 'movie')) === (hero.media_type || (hero.name ? 'tv' : 'movie'))
+            && mediaType === (hero.media_type || (hero.name ? 'tv' : 'movie'))
           const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
-          return !isHeroDuplicate && matchesSearch
+          return !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
         })
-      }))
+
+        items.forEach((item) => {
+          const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
+          shownInEarlierShelves.add(`${mediaType}:${item.id}`)
+        })
+
+        return { ...shelf, items }
+      })
       .filter((shelf) => shelf.items.length > 0)
   }, [shelves, search, hero])
 
