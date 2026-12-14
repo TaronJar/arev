@@ -3,6 +3,7 @@ import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronLeft as HeroChevronLeft,
   Info,
   LoaderCircle,
   Play,
@@ -148,7 +149,11 @@ export default function HomeView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [heroHovered, setHeroHovered] = useState(false)
+  const [previousHeroIndex, setPreviousHeroIndex] = useState<number | null>(null)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
@@ -182,8 +187,51 @@ export default function HomeView() {
     return data.rows.map((row) => ({ id: row.id, title: row.title, items: row.items }))
   }, [data])
 
-  const hero = data?.rows.find((row) => row.id === 'trending')?.items.find((item) => item.backdrop_path)
-    || shelves.flatMap((shelf) => shelf.items).find((item) => item.backdrop_path)
+  const heroSlides = useMemo(() => {
+    const trending = data?.rows.find((row) => row.id === 'trending')?.items || []
+    return trending
+      .filter((item) => item.media_type === 'movie' && Boolean(item.backdrop_path))
+      .slice(0, 5)
+  }, [data])
+  const activeHeroIndex = heroSlides.length ? heroIndex % heroSlides.length : 0
+  const hero = heroSlides[activeHeroIndex]
+  const heroSlideKeys = useMemo(() => new Set(
+    heroSlides.map((item) => `movie:${item.id}`)
+  ), [heroSlides])
+
+  useEffect(() => {
+    setHeroIndex(0)
+    setPreviousHeroIndex(null)
+  }, [data])
+
+  useEffect(() => {
+    if (heroSlides.length < 2 || heroHovered || selected || searchFocused || search.trim()) return
+    const interval = window.setInterval(() => {
+      setHeroIndex((current) => (current + 1) % heroSlides.length)
+    }, 8000)
+    return () => window.clearInterval(interval)
+  }, [heroSlides.length, heroHovered, selected, searchFocused, search, activeHeroIndex])
+
+  useEffect(() => {
+    if (!hero) return
+    const next = heroSlides[(activeHeroIndex + 1) % heroSlides.length]
+    if (!next?.backdrop_path) return
+    const preload = new Image()
+    preload.src = backdropUrl(next.backdrop_path)
+  }, [heroSlides, activeHeroIndex, hero])
+
+  const previousHeroRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!heroSlides.length) return
+    const previous = previousHeroRef.current
+    if (previous !== null && previous !== activeHeroIndex) {
+      setPreviousHeroIndex(previous)
+      const timeout = window.setTimeout(() => setPreviousHeroIndex(null), 520)
+      previousHeroRef.current = activeHeroIndex
+      return () => window.clearTimeout(timeout)
+    }
+    previousHeroRef.current = activeHeroIndex
+  }, [activeHeroIndex, heroSlides.length])
 
   const visibleShelves = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ru')
@@ -194,9 +242,7 @@ export default function HomeView() {
         const items = shelf.items.filter((item) => {
           const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
           const itemKey = `${mediaType}:${item.id}`
-          const isHeroDuplicate = shelf.id === 'trending' && hero
-            && item.id === hero.id
-            && mediaType === (hero.media_type || (hero.name ? 'tv' : 'movie'))
+          const isHeroDuplicate = shelf.id === 'trending' && heroSlideKeys.has(itemKey)
           const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
           return !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
         })
@@ -209,7 +255,7 @@ export default function HomeView() {
         return { ...shelf, items }
       })
       .filter((shelf) => shelf.items.length > 0)
-  }, [shelves, search, hero])
+  }, [shelves, search, heroSlideKeys])
 
   const openDetails = async (item: TmdbMedia) => {
     setSelected(item)
@@ -253,7 +299,7 @@ export default function HomeView() {
           </nav>
           <label className="search-box">
             <Search size={18} />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск" aria-label="Поиск фильмов" />
+            <input value={search} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск" aria-label="Поиск фильмов" />
             {search && <button aria-label="Очистить поиск" onClick={() => setSearch('')}><X size={16} /></button>}
           </label>
           <div className="window-controls" aria-label="Управление окном">
@@ -280,8 +326,27 @@ export default function HomeView() {
           </div>
         ) : (
           <>
-            <section className="hero" style={hero?.backdrop_path ? { backgroundImage: `url("${backdropUrl(hero.backdrop_path)}")` } : undefined}>
-              <div className="hero__content">
+            <section
+              className={`hero${heroHovered || selected || searchFocused || search.trim() ? ' hero--paused' : ''}`}
+              onMouseEnter={() => setHeroHovered(true)}
+              onMouseLeave={() => setHeroHovered(false)}
+            >
+              {hero && (
+                <>
+                  <div
+                    className="hero__backdrop"
+                    style={{ backgroundImage: `url("${backdropUrl(previousHeroIndex !== null ? heroSlides[previousHeroIndex]?.backdrop_path : hero.backdrop_path)}")` }}
+                  />
+                  {previousHeroIndex !== null && (
+                    <div
+                      key={activeHeroIndex}
+                      className="hero__backdrop hero__backdrop--incoming"
+                      style={{ backgroundImage: `url("${backdropUrl(hero.backdrop_path)}")` }}
+                    />
+                  )}
+                </>
+              )}
+              <div className="hero__content" key={hero?.id ?? 'hero-empty'}>
                 <span className="hero__eyebrow">ВЫБОР AREV</span>
                 <h1>{hero ? mediaTitle(hero) : 'Откройте для себя кино'}</h1>
                 <p>{hero?.overview || 'Большая коллекция фильмов и сериалов. Найдите историю, которую захочется посмотреть.'}</p>
@@ -290,6 +355,29 @@ export default function HomeView() {
                   {hero && <button className="hero-button hero-button--muted" onClick={() => void openDetails(hero)}><Info size={19} /> Подробнее</button>}
                 </div>
               </div>
+              {heroSlides.length > 1 && (
+                <>
+                  <button className="hero__arrow hero__arrow--left" aria-label="Предыдущий слайд" onClick={() => setHeroIndex((current) => (current - 1 + heroSlides.length) % heroSlides.length)}>
+                    <HeroChevronLeft size={23} />
+                  </button>
+                  <button className="hero__arrow hero__arrow--right" aria-label="Следующий слайд" onClick={() => setHeroIndex((current) => (current + 1) % heroSlides.length)}>
+                    <ChevronRight size={23} />
+                  </button>
+                  <div className="hero__indicators" aria-label="Слайды баннера">
+                    {heroSlides.map((slide, index) => (
+                      <button
+                        key={slide.id}
+                        className={`hero__indicator${index === activeHeroIndex ? ' hero__indicator--active' : ''}`}
+                        aria-label={`Показать слайд ${index + 1}: ${mediaTitle(slide)}`}
+                        aria-current={index === activeHeroIndex ? 'true' : undefined}
+                        onClick={() => setHeroIndex(index)}
+                      >
+                        {index === activeHeroIndex && <span className="hero__indicator-progress" />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
 
             <div className="home-content">
