@@ -16,7 +16,6 @@ export interface FilterState {
   videoTypes: string[]
   contentTypes: string[]
   trackers: string[]
-  minimumSeeders: string
   sortMode: SortMode
 }
 
