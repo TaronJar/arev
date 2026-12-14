@@ -83,10 +83,29 @@ export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Pro
   return request<TmdbDetails>(`${mediaType}/${id}`)
 }
 
+export async function getTmdbSimilar(id: number, mediaType: 'movie' | 'tv'): Promise<TmdbMedia[]> {
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error('Некорректный идентификатор фильма или сериала.')
+  }
+
+  const response = await request<TmdbListResponse>(`${mediaType}/${id}/similar`)
+  return Array.isArray(response.results)
+    ? response.results
+      .filter((item) => item && Number.isFinite(item.id))
+      .map((item) => ({ ...item, media_type: mediaType }))
+    : []
+}
+
 ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
 ipcMain.handle('tmdb:get-details', (_event, id: unknown, mediaType: unknown) => {
   if (mediaType !== 'movie' && mediaType !== 'tv') {
     throw new Error('Неизвестный тип материала TMDB.')
   }
   return getTmdbDetails(Number(id), mediaType)
+})
+ipcMain.handle('tmdb:get-similar', (_event, id: unknown, mediaType: unknown) => {
+  if (mediaType !== 'movie' && mediaType !== 'tv') {
+    throw new Error('Неизвестный тип материала TMDB.')
+  }
+  return getTmdbSimilar(Number(id), mediaType)
 })
