@@ -127,10 +127,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
           )}
         </div>
 
-        <footer className="filter-drawer-footer">
-          <button className="filter-reset-button" type="button" onClick={() => { onReset(); setActiveCategory(null) }} disabled={activeCount === 0}>Сбросить</button>
-          <button className="filter-apply-button" type="button" onClick={onClose}>Показать результаты{activeCount > 0 ? ` · ${activeCount}` : ''}</button>
-        </footer>
+        
       </aside>
     </div>
   )
