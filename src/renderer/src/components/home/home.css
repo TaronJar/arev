@@ -90,7 +90,7 @@ button { color: inherit; }
   scroll-padding-right: 48px;
 }
 .movie-row__rail::-webkit-scrollbar { display: none; }
-.movie-card { position: relative; flex: 0 0 180px; width: 180px; min-width: 180px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
+.movie-card { position: relative; flex: 0 0 calc((100% - 60px) / 6); width: calc((100% - 60px) / 6); min-width: 0; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
 .movie-card[data-hover-origin="left"] { transform-origin: left center; }
 .movie-card[data-hover-origin="right"] { transform-origin: right center; }
 .movie-card[data-hover-origin="center"] { transform-origin: center center; }
@@ -135,12 +135,12 @@ button { color: inherit; }
 @media (max-width: 1050px) {
   .topbar__inner { gap: 25px; padding: 0 3vw; }
   .main-nav { gap: 15px; }
-  .movie-card, .skeleton-card { flex-basis: 170px; min-width: 170px; width: 170px; }
+  .skeleton-card { flex-basis: 170px; min-width: 170px; width: 170px; }
   .hero { padding-left: 3vw; }
 }
 @media (max-width: 900px) {
   .main-nav { gap: 10px; }
   .main-nav__item { font-size: 12px; }
   .search-box { width: 175px; }
-  .movie-card, .skeleton-card { flex-basis: 160px; min-width: 160px; width: 160px; }
+  .skeleton-card { flex-basis: 160px; min-width: 160px; width: 160px; }
 }
