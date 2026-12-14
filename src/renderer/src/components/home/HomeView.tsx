@@ -535,12 +535,21 @@ export default function HomeView() {
             <div className="details-page__content__body">
               {detailsLoading && <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div>}
               <div className="details-page__content__heading">
-                <h2>{mediaTitle(details || selected)}</h2>
-                <div className="details-page__content__facts">
+                {(details?.poster_path || selected.poster_path) && (
+                  <img
+                    className="details-page__content__poster"
+                    src={cardUrl(details?.poster_path || selected.poster_path)}
+                    alt={mediaTitle(details || selected)}
+                  />
+                )}
+                <div className="details-page__content__title">
+                  <h2>{mediaTitle(details || selected)}</h2>
+                  <div className="details-page__content__facts">
                   {releaseYear(details || selected) || 'Год неизвестен'}
                   {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
                   {details?.runtime ? ` · ${details.runtime} мин.` : ''}
                   {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
+                  </div>
                 </div>
               </div>
               {details?.tagline && <p className="details-page__content__tagline">{details.tagline}</p>}
