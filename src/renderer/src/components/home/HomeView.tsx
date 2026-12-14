@@ -113,12 +113,14 @@ function LoadingRows() {
 
 function DetailView({
   media,
+  mediaType,
   details,
   loading,
   error,
   onBack
 }: {
   media: TmdbMedia
+  mediaType: MediaType
   details: TmdbDetails | null
   loading: boolean
   error: string
@@ -160,7 +162,7 @@ function DetailView({
         <div className="tmdb-detail-main">
           <div className="tmdb-detail-poster"><Poster media={media} /></div>
           <div className="tmdb-detail-copy">
-            <span className="tmdb-detail-kicker">AREV · {media.media_type === 'tv' ? 'СЕРИАЛ' : 'ФИЛЬМ'}</span>
+            <span className="tmdb-detail-kicker">AREV · {mediaType === 'tv' ? 'СЕРИАЛ' : 'ФИЛЬМ'}</span>
             <h1>{title}</h1>
             {details?.tagline && <p className="tmdb-detail-tagline">{details.tagline}</p>}
             <div className="tmdb-detail-meta">
@@ -262,6 +264,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
         {selected ? (
           <DetailView
             media={selected.media}
+            mediaType={selected.type}
             details={details}
             loading={detailsLoading}
             error={detailsError}
