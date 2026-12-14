@@ -50,12 +50,8 @@ ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
 
 ipcMain.handle('jacred:test-server', async (_event, value: unknown) => {
   const baseUrl = normalizeJacRedUrl(value)
-  try {
-    const response = await fetch(baseUrl, { signal: AbortSignal.timeout(8_000) })
-    return { ok: true, status: response.status, baseUrl }
-  } catch {
-    throw new Error('Сервер не ответил: ' + baseUrl)
-  }
+  await searchJacRed('ArevConnectionCheck', baseUrl)
+  return { ok: true, baseUrl }
 })
 
 ipcMain.handle('jacred:search', (_event, query: unknown) => {
