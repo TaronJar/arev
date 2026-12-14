@@ -80,6 +80,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
   const categories = categoryItems.filter((category) => category.key === 'sortMode' || category.count > 0)
 
   const currentCategory = categories.find((category) => category.key === activeCategory)
+  const hasActiveFilters = filters.qualities.length > 0 || filters.voices.length > 0 || filters.videoTypes.length > 0 || filters.contentTypes.length > 0 || filters.trackers.length > 0 || filters.sortMode !== 'seeders'
 
   return (
     <div className="filter-drawer-layer">
@@ -143,6 +144,9 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
             </div>
           )}
         </div>
+        <footer className="filter-drawer-footer">
+          <button className="filter-reset-button" type="button" onClick={onReset} disabled={!hasActiveFilters}>Сбросить фильтры</button>
+        </footer>
       </aside>
     </div>
   )
