@@ -11,11 +11,11 @@
   --accent: #e50914;
 }
 * { box-sizing: border-box; }
-html { min-width: 860px; min-height: 600px; background: var(--surface); scrollbar-color: #454545 #141414; scrollbar-width: thin; }
+html { min-width: 860px; min-height: 600px; background: var(--surface); scrollbar-color: #454545 transparent; scrollbar-width: thin; }
 body { margin: 0; min-width: 860px; min-height: 100vh; overflow-x: hidden; background: var(--surface); }
 body::-webkit-scrollbar, .movie-row__rail::-webkit-scrollbar { width: 8px; height: 0; }
-body::-webkit-scrollbar-track { background: #141414; }
-body::-webkit-scrollbar-thumb { background: #454545; border-radius: 8px; border: 2px solid #141414; }
+body::-webkit-scrollbar-track { background: transparent; }
+body::-webkit-scrollbar-thumb { background: #454545; border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
 button, input { font: inherit; }
 button { color: inherit; }
 .arev-home { min-height: 100vh; overflow: clip; background: #141414; }
