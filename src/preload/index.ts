@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('arev', {
   closeWindow: () => ipcRenderer.invoke('window:close'),
   getTmdbHome: (forceRefresh = false) => ipcRenderer.invoke('tmdb:get-home', forceRefresh),
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
+  getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-similar', id, mediaType),
   searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
   getJacRedSettings: () => ipcRenderer.invoke('jacred:get-settings'),
   saveJacRedSettings: (url: string) => ipcRenderer.invoke('jacred:save-settings', url),
