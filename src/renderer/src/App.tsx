@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import type { TorrentResult } from '../../shared/jacred'
 
 type SortMode = 'seeders' | 'size' | 'quality'
@@ -279,7 +279,7 @@ export default function App() {
   )
 }
 
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="filter-group">
       <h4>{title}</h4>
