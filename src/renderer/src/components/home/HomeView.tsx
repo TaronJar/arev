@@ -37,7 +37,7 @@ function MovieCard({ item, onSelect }: { item: TmdbMedia; onSelect: (item: TmdbM
   const imagePath = item.backdrop_path || item.poster_path
 
   return (
-    <button className="movie-card" onClick={() => onSelect(item)} title={mediaTitle(item)}>
+    <button className="movie-card" onClick={() => onSelect(item)}>
       <div className="movie-card__visual">
         {!imageLoaded && !imageFailed && <span className="movie-card__image-skeleton" />}
         {imagePath && !imageFailed ? (
@@ -150,14 +150,19 @@ export default function HomeView() {
 
   const visibleShelves = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ru')
-    if (!query) return shelves
     return shelves
       .map((shelf) => ({
         ...shelf,
-        items: shelf.items.filter((item) => mediaTitle(item).toLocaleLowerCase('ru').includes(query))
+        items: shelf.items.filter((item) => {
+          const isHeroDuplicate = shelf.id === 'trending' && hero
+            && item.id === hero.id
+            && (item.media_type || (item.name ? 'tv' : 'movie')) === (hero.media_type || (hero.name ? 'tv' : 'movie'))
+          const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
+          return !isHeroDuplicate && matchesSearch
+        })
       }))
       .filter((shelf) => shelf.items.length > 0)
-  }, [shelves, search])
+  }, [shelves, search, hero])
 
   const openDetails = async (item: TmdbMedia) => {
     setSelected(item)
