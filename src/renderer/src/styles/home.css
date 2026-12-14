@@ -227,3 +227,9 @@
   .home-hero__index { bottom: 18px; }
   .home-feature-grid { grid-template-columns: 1fr; gap: 18px; }
 }
+
+.app-shell:has(.home-screen) {
+  padding: 0;
+  background: #101013;
+}
+.home-screen { flex: 1 1 auto; min-height: 0; }
