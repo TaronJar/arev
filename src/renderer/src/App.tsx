@@ -76,7 +76,7 @@ export default function App() {
     setSettingsBusy(true)
     setSettingsMessage('Проверяем API JacRed…')
     try {
-      const result = await window.arev.testJacRedServer(jacRedUrl)
+      await window.arev.testJacRedServer(jacRedUrl)
       setSettingsMessage('API JacRed отвечает.')
     } catch (cause) {
       setSettingsMessage(cause instanceof Error ? cause.message : 'Сервер не отвечает.')
@@ -124,99 +124,102 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      {!playerOpen && <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />}
+      {!playerOpen && (
+        <>
+          <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
+          <section className="search-view">
+            <div className="catalog-workspace">
+              <MediaInfoPanel query={query} searched={searched && !error} />
 
-      <section className={playerOpen ? 'search-view is-hidden' : 'search-view'}>
-        <div className="catalog-workspace">
-          <MediaInfoPanel query={query} searched={searched && !error}  />
-
-          <section className="catalog-main">
-            <div className="catalog-toolbar">
-              <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
-              {searched && !error && <div className="catalog-toolbar-actions">
-                <div className="catalog-sort-control">
-                  <CustomSelect
-                    ariaLabel="Порядок результатов"
-                    value={filters.sortMode}
-                    onChange={(value) => updateFilter('sortMode', value)}
-                    options={[
-                      { value: 'seeders', label: 'По сидам' },
-                      { value: 'size', label: 'По размеру' },
-                      { value: 'quality', label: 'По качеству' }
-                    ]}
-                  />
-                </div>
-                <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
-                <span>Фильтр</span>
-                {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
-                </button>
-              </div>}
-            </div>
-
-            <SearchStatus loading={loading} />
-            {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
-
-            {searched && !error && (
-              <section className="results-section" aria-live="polite">
-                <div className="results-heading">
-                  <h2>Раздачи</h2>
-                  <span className="results-total">{filteredResults.length}</span>
-                </div>
-
-                {results.length === 0 ? (
-                  <p className="empty-results">По этому запросу ничего не найдено.</p>
-                ) : (
-                  <div className="catalog-results">
-                    <div className="catalog-scroll">
-                      <TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} />
+              <section className="catalog-main">
+                <div className="catalog-toolbar">
+                  <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
+                  {searched && !error && <div className="catalog-toolbar-actions">
+                    <div className="catalog-sort-control">
+                      <CustomSelect
+                        ariaLabel="Порядок результатов"
+                        value={filters.sortMode}
+                        onChange={(value) => updateFilter('sortMode', value)}
+                        options={[
+                          { value: 'seeders', label: 'По сидам' },
+                          { value: 'size', label: 'По размеру' },
+                          { value: 'quality', label: 'По качеству' }
+                        ]}
+                      />
                     </div>
+                    <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
+                      <span>Фильтр</span>
+                      {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
+                    </button>
+                  </div>}
+                </div>
+
+                <SearchStatus loading={loading} />
+                {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
+
+                {searched && !error && (
+                  <section className="results-section" aria-live="polite">
+                    <div className="results-heading">
+                      <h2>Раздачи</h2>
+                      <span className="results-total">{filteredResults.length}</span>
+                    </div>
+
+                    {results.length === 0 ? (
+                      <p className="empty-results">По этому запросу ничего не найдено.</p>
+                    ) : (
+                      <div className="catalog-results">
+                        <div className="catalog-scroll">
+                          <TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} />
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {!searched && !loading && !error && (
+                  <div className="catalog-empty-state">
+                    <span className="empty-state-icon">⌕</span>
+                    <h2>Найдите, что посмотреть</h2>
+                    <p>Введите название фильма или сериала. Arev соберёт подходящие раздачи из подключённых источников.</p>
+                  </div>
+                )}
+
+                <FiltersPanel
+                  open={filtersOpen}
+                  options={filterOptions}
+                  filters={filters}
+                  onChange={updateFilter}
+                  onReset={() => setFilters(initialFilters)}
+                  onClose={() => setFiltersOpen(false)}
+                />
+
+                {settingsOpen && (
+                  <div className="source-settings-layer" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setSettingsOpen(false)
+                  }}>
+                    <section className="source-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="source-settings-title">
+                      <div className="source-settings-heading">
+                        <div><span className="source-settings-kicker">AREV · ИСТОЧНИКИ</span><h2 id="source-settings-title">Сервер поиска</h2></div>
+                        <button className="source-settings-close" type="button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть">×</button>
+                      </div>
+                      <p className="source-settings-description">Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.</p>
+                      <label className="source-settings-label" htmlFor="jacred-server-url">Адрес сервера</label>
+                      <input id="jacred-server-url" className="source-settings-input" type="url" value={jacRedUrl} onChange={(event) => setJacRedUrl(event.target.value)} placeholder="https://jac.red" spellCheck={false} />
+                      <div className="source-settings-actions">
+                        <button type="button" className="source-settings-secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Проверить</button>
+                        <button type="button" className="source-settings-primary" onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Сохранить</button>
+                      </div>
+                      {settingsMessage && <p className="source-settings-message" role="status">{settingsMessage}</p>}
+                      <p className="source-settings-note">Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.</p>
+                    </section>
                   </div>
                 )}
               </section>
-            )}
-
-            {!searched && !loading && !error && (
-              <div className="catalog-empty-state">
-                <span className="empty-state-icon">⌕</span>
-                <h2>Найдите, что посмотреть</h2>
-                <p>Введите название фильма или сериала. Arev соберёт подходящие раздачи из подключённых источников.</p>
-              </div>
-            )}
-
-            <FiltersPanel
-              open={filtersOpen}
-              options={filterOptions}
-              filters={filters}
-              onChange={updateFilter}
-              onReset={() => setFilters(initialFilters)}
-              onClose={() => setFiltersOpen(false)}
-            />
-
-            {settingsOpen && (
-              <div className="source-settings-layer" role="presentation" onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setSettingsOpen(false)
-              }}>
-                <section className="source-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="source-settings-title">
-                  <div className="source-settings-heading">
-                    <div><span className="source-settings-kicker">AREV · ИСТОЧНИКИ</span><h2 id="source-settings-title">Сервер поиска</h2></div>
-                    <button className="source-settings-close" type="button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть">×</button>
-                  </div>
-                  <p className="source-settings-description">Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.</p>
-                  <label className="source-settings-label" htmlFor="jacred-server-url">Адрес сервера</label>
-                  <input id="jacred-server-url" className="source-settings-input" type="url" value={jacRedUrl} onChange={(event) => setJacRedUrl(event.target.value)} placeholder="https://jac.red" spellCheck={false} />
-                  <div className="source-settings-actions">
-                    <button type="button" className="source-settings-secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Проверить</button>
-                    <button type="button" className="source-settings-primary" onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Сохранить</button>
-                  </div>
-                  {settingsMessage && <p className="source-settings-message" role="status">{settingsMessage}</p>}
-                  <p className="source-settings-note">Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.</p>
-                </section>
-              </div>
-            )}
+            </div>
           </section>
-        </div>
-      </section>
+        </>
+      )}
 
       {playerOpen && <PlayerView title={playingTitle} loading={playbackLoading} error={playbackError} onBack={() => void handlePlayerBack()} />}
     </main>
