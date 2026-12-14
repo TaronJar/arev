@@ -1,11 +1,19 @@
-import { app, BrowserWindow, sharedTexture } from 'electron'
+import { app, BrowserWindow, ipcMain, sharedTexture } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
+import { searchJacRed } from './jacred'
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
+
+ipcMain.handle('jacred:search', (_event, query: unknown) => {
+  if (typeof query !== 'string') {
+    throw new TypeError('Поисковый запрос должен быть строкой.')
+  }
+  return searchJacRed(query)
+})
 
 let mpv: Mpv | null = null
 let mainWindow: BrowserWindow | null = null
@@ -189,12 +197,6 @@ function createWindow() {
   })
 
   window.once('ready-to-show', () => window.show())
-
-  window.webContents.once('did-finish-load', () => {
-    const testVideoUrl = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
-    const result = mpv?.command('loadfile', testVideoUrl)
-    console.log('[mpv] Test video load command:', result)
-  })
 
   if (process.env.ELECTRON_RENDERER_URL) {
     void window.loadURL(process.env.ELECTRON_RENDERER_URL)
