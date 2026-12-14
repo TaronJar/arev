@@ -41,6 +41,12 @@ body { color: var(--text-primary); background: #e8e8e6; }
   background: transparent;
   color: var(--text-primary);
 }
+.app-shell[data-ambient="blue"] {
+  --ambient-glow-a: rgba(105,163,235,.72);
+  --ambient-glow-b: rgba(48,105,184,.48);
+  --ambient-glow-c: rgba(178,210,250,.54);
+  --ambient-base: #b9cde8;
+}
 .app-shell[data-ambient="violet"] {
   --ambient-glow-a: rgba(174,139,213,.62);
   --ambient-glow-b: rgba(112,79,158,.34);
@@ -313,8 +319,21 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: var(--ambient-base, #e8e8e6);
+  background: var(--ambient-base, #b9cde8);
+}
+.arev-background::before {
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(ellipse at 14% 12%, var(--ambient-glow-a), transparent 43%),
+    radial-gradient(ellipse at 86% 22%, var(--ambient-glow-b), transparent 48%),
+    radial-gradient(ellipse at 52% 100%, var(--ambient-glow-c), transparent 54%),
+    linear-gradient(135deg, var(--ambient-base), var(--ambient-base));
+  filter: blur(48px);
+  transform: scale(1.06);
+  content: "";
 }
 
 .lampa-shell,
