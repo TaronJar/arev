@@ -20,14 +20,21 @@ function formatContentType(value: string): string {
     film: 'Фильм',
     films: 'Фильмы',
     tv: 'Сериал',
+    serial: 'Сериал',
     series: 'Сериал',
     'tv series': 'Сериал',
     anime: 'Аниме',
+    multfilm: 'Мультфильм',
+    multserial: 'Мультсериал',
     cartoon: 'Мультфильм',
     cartoons: 'Мультфильмы',
     animation: 'Мультфильм',
+    documovie: 'Документальный фильм',
+    docuserial: 'Документальный сериал',
     documentary: 'Документальный фильм',
-    documentaries: 'Документальные фильмы'
+    documentaries: 'Документальные фильмы',
+    tvshow: 'ТВ-шоу',
+    sport: 'Спорт'
   }
   return labels[normalized] ?? value
 }
