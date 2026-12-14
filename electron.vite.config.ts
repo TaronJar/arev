@@ -6,6 +6,7 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
+        external: ['electron-libmpv'],
         input: {
           index: resolve('src/main/index.ts')
         }
