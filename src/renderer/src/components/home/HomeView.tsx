@@ -176,7 +176,7 @@ function DetailView({
         <div className="tmdb-detail-main">
           <div className="tmdb-detail-poster"><Poster media={media} /></div>
           <div className="tmdb-detail-copy">
-            <span className="tmdb-detail-kicker">AREV · {mediaType === 'tv' ? 'СЕРИАЛ' : 'ФИЛЬМ'}</span>
+            <span className="tmdb-detail-kicker">{mediaType === 'tv' ? 'СЕРИАЛ' : 'ФИЛЬМ'}</span>
             <h1>{title}</h1>
             {details?.tagline && <p className="tmdb-detail-tagline">{details.tagline}</p>}
             <div className="tmdb-detail-meta">
