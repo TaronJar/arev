@@ -7,8 +7,8 @@ import './styles/filters.css'
 import './styles/catalog.css'
 import './styles/player.css'
 import './styles/home.css'
-import './styles/unified.css'
 import './styles/lampa-shell.css'
+import './styles/unified.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
