@@ -148,18 +148,11 @@ h1 span { color: #d69a57; }
 }
 
 .torrent-grid {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 13px;
   min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 2px 2px 14px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-  scrollbar-color: #49464a transparent;
 }
-
-.torrent-grid > .torrent-card { flex: 0 0 270px; scroll-snap-align: start; }
 
 .torrent-card {
   display: flex;
@@ -195,7 +188,6 @@ h1 span { color: #d69a57; }
 
 @media (max-width: 900px) {
   .catalog-layout { grid-template-columns: 195px minmax(0, 1fr); gap: 12px; }
-  .torrent-grid > .torrent-card { flex-basis: 245px; }
 }
 
 @media (max-width: 620px) {
@@ -207,6 +199,5 @@ h1 span { color: #d69a57; }
   .search-button { min-height: 46px; }
   .catalog-layout { grid-template-columns: 1fr; }
   .filters-panel { position: static; max-height: none; }
-  .torrent-grid { grid-template-columns: 1fr; }
   .footer-muted:last-child { display: none; }
 }
