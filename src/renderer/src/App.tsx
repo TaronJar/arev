@@ -145,7 +145,7 @@ export default function App() {
                         <SelectTrigger aria-label="Порядок результатов">
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent align="end">
+                        <SelectContent>
                           <SelectItem value="seeders">По сидам</SelectItem>
                           <SelectItem value="size">По размеру</SelectItem>
                           <SelectItem value="quality">По качеству</SelectItem>
