@@ -48,7 +48,16 @@ let torrServer: ChildProcess | null = null
 const torrServerUrl = 'http://127.0.0.1:8090'
 let torrServerStartup: Promise<void> | null = null
 
-ipcMain.handle('window:minimize', () => mainWindow?.minimize())\nipcMain.handle('window:toggle-maximize', () => {\n  if (!mainWindow || mainWindow.isDestroyed()) return false\n  if (mainWindow.isMaximized()) mainWindow.unmaximize()\n  else mainWindow.maximize()\n  return mainWindow.isMaximized()\n})\nipcMain.handle('window:close', () => mainWindow?.close())\n\nipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
+ipcMain.handle('window:minimize', () => mainWindow?.minimize())
+ipcMain.handle('window:toggle-maximize', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false
+  if (mainWindow.isMaximized()) mainWindow.unmaximize()
+  else mainWindow.maximize()
+  return mainWindow.isMaximized()
+})
+ipcMain.handle('window:close', () => mainWindow?.close())
+
+ipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
 
 ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
   jacRedBaseUrl = normalizeJacRedUrl(value)
@@ -396,6 +405,7 @@ function createWindow() {
     minWidth: 860,
     minHeight: 600,
     show: false,
+    frame: false,
     autoHideMenuBar: true,
     transparent: false,
     backgroundColor: '#141414',
