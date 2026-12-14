@@ -275,7 +275,9 @@ export default function HomeView() {
       .filter((shelf) => shelf.items.length > 0)
   }, [shelves, search, heroSlideKeys])
 
-  const openDetails = async (item: TmdbMedia) => {
+  const openDetails = async (item: TmdbMedia, fromHistory = false) => {
+    const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
+    if (!fromHistory) window.history.pushState({ arevDetails: item }, '', `#/details/${mediaType}/${item.id}`)
     const requestId = ++detailsRequestId.current
     if (detailsCloseTimer.current !== null) window.clearTimeout(detailsCloseTimer.current)
     setDetailsClosing(false)
@@ -290,7 +292,6 @@ export default function HomeView() {
     setTorrentError('')
     setTorrentLoading(false)
 
-    const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
     const [detailsResult, similarResult] = await Promise.allSettled([
       window.arev.getTmdbDetails(item.id, mediaType),
       window.arev.getTmdbSimilar(item.id, mediaType)
@@ -314,18 +315,36 @@ export default function HomeView() {
   }
 
   const closeDetails = () => {
-    if (!selected || detailsClosing) return
-    setDetailsClosing(true)
-    detailsCloseTimer.current = window.setTimeout(() => {
+    if (!selected) return
+    if (window.location.hash.startsWith('#/details/')) {
+      window.history.back()
+      return
+    }
+    detailsRequestId.current += 1
+    setSelected(null)
+    setDetails(null)
+    setSimilar([])
+    setTorrentResults([])
+    setDetailsClosing(false)
+  }
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const item = (event.state as { arevDetails?: TmdbMedia } | null)?.arevDetails
+      if (item) {
+        void openDetails(item, true)
+        return
+      }
       detailsRequestId.current += 1
       setSelected(null)
       setDetails(null)
       setSimilar([])
       setTorrentResults([])
       setDetailsClosing(false)
-      detailsCloseTimer.current = null
-    }, 220)
-  }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  })
 
   useEffect(() => {
     try {
