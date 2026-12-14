@@ -8,6 +8,9 @@ declare global {
       getJacRedSettings: () => Promise<{ baseUrl: string }>
       saveJacRedSettings: (url: string) => Promise<{ baseUrl: string }>
       testJacRedServer: (url: string) => Promise<{ ok: boolean; baseUrl: string }>
+      playTorrent: (magnet: string, title: string) => Promise<{ title: string; fileName: string }>
+      stopPlayer: () => Promise<void>
+      onPlayerEvent: (callback: (event: { type: string; reason?: string; error?: string }) => void) => () => void
     }
   }
 }
