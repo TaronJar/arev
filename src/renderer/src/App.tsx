@@ -69,10 +69,10 @@ export default function App() {
 
   async function testJacRedServer() {
     setSettingsBusy(true)
-    setSettingsMessage('Проверяем доступность сервера…')
+    setSettingsMessage('Проверяем API JacRed…')
     try {
       const result = await window.arev.testJacRedServer(jacRedUrl)
-      setSettingsMessage('Сервер отвечает (HTTP ' + result.status + ').')
+      setSettingsMessage('API JacRed отвечает.')
     } catch (cause) {
       setSettingsMessage(cause instanceof Error ? cause.message : 'Сервер не отвечает.')
     } finally {
