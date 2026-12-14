@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
 import { searchJacRed } from './jacred'
+import './tmdb'
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 
