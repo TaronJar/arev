@@ -54,6 +54,10 @@ export default function App() {
   const [playbackError, setPlaybackError] = useState('')
 
   useEffect(() => {
+    window.localStorage.setItem('arev-ambient-theme', ambientTheme)
+  }, [ambientTheme])
+
+  useEffect(() => {
     void window.arev.getJacRedSettings().then((settings) => setJacRedUrl(settings.baseUrl)).catch(() => {
       setSettingsMessage('Не удалось загрузить настройки источника.')
     })
