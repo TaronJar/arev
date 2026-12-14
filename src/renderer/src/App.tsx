@@ -12,6 +12,7 @@ import { Button } from './components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import { PlayerView } from './components/player/PlayerView'
+import { Home, Search, Film, Tv, Settings2 } from 'lucide-react'
 
 const initialFilters: FilterState = {
   qualities: [],
@@ -23,6 +24,7 @@ const initialFilters: FilterState = {
 }
 
 export default function App() {
+  const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<TorrentResult[]>([])
   const [loading, setLoading] = useState(false)
@@ -60,6 +62,7 @@ export default function App() {
       const torrents = await window.arev.searchTorrents(searchQuery)
       setResults(torrents)
       setSearched(true)
+      setSearchOpen(true)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Не удалось выполнить поиск JacRed.')
     } finally {
@@ -125,120 +128,105 @@ export default function App() {
     setPlaybackError('')
   }
 
-  const showHome = !searched
+  const showHome = !searchOpen
 
   return (
-    <main className="app-shell">
+    <main className={playerOpen ? 'app-shell player-mode' : 'app-shell'}>
       {!playerOpen && (
-        <>
-          {showHome ? (
-            <HomeView onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
-          ) : (
-            <>
-              <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
-              <section className="search-view">
-                <div className="catalog-workspace">
-                  <MediaInfoPanel query={query} searched={searched && !error} />
-                  <section className="catalog-main">
-                    <div className="catalog-toolbar">
-                      <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
-                      {searched && !error && <div className="catalog-toolbar-actions">
-                        <div className="catalog-sort-control">
-                          <Select
-                            value={filters.sortMode}
-                            onValueChange={(value) => updateFilter('sortMode', value as FilterState['sortMode'])}
-                          >
-                            <SelectTrigger aria-label="Порядок результатов">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="seeders">По сидам</SelectItem>
-                              <SelectItem value="size">По размеру</SelectItem>
-                              <SelectItem value="quality">По качеству</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
-                          <span>Фильтр</span>
-                          {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
-                        </button>
-                      </div>}
-                    </div>
-
-                    <SearchStatus loading={loading} />
-                    {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
-
-                    {searched && !error && (
-                      <section className="results-section" aria-live="polite">
-                        <div className="results-heading">
-                          <h2>Раздачи</h2>
-                          <span className="results-total">{filteredResults.length}</span>
-                        </div>
-                        {results.length === 0 ? (
-                          <p className="empty-results">По этому запросу ничего не найдено.</p>
-                        ) : (
-                          <div className="catalog-results">
-                            <div className="catalog-scroll">
-                              <TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} />
-                            </div>
+        <div className="lampa-shell">
+          <aside className="lampa-sidebar">
+            <button className="lampa-brand" type="button" onClick={() => { setSearchOpen(false); setSearched(false) }} aria-label="Arev, главная">arev<span>.</span></button>
+            <div className="lampa-nav-group">
+              <span className="lampa-nav-caption">МЕДИАТЕКА</span>
+              <button className={!searchOpen ? 'lampa-nav-item active' : 'lampa-nav-item'} type="button" onClick={() => { setSearchOpen(false); setSearched(false) }}>
+                <Home size={18} /><span>Главная</span>
+              </button>
+              <button className={searchOpen ? 'lampa-nav-item active' : 'lampa-nav-item'} type="button" onClick={() => setSearchOpen(true)}>
+                <Search size={18} /><span>Поиск раздач</span>
+              </button>
+              <div className="lampa-nav-item is-muted"><Film size={18} /><span>Фильмы</span></div>
+              <div className="lampa-nav-item is-muted"><Tv size={18} /><span>Сериалы</span></div>
+            </div>
+            <div className="lampa-sidebar-bottom">
+              <button className="lampa-nav-item" type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>
+                <Settings2 size={18} /><span>Настройки</span>
+              </button>
+              <span className="lampa-version">AREV DESKTOP</span>
+            </div>
+          </aside>
+          <section className="lampa-main">
+            <header className="lampa-head">
+              <div className="lampa-head-title">{showHome ? 'Главная' : 'Поиск раздач'}</div>
+              <div className="lampa-head-actions">
+                <span className="lampa-head-caption">МЕДИАЦЕНТР</span>
+              </div>
+            </header>
+            <div className="lampa-content">
+              {showHome ? (
+                <HomeView onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
+              ) : (
+                <section className="search-view">
+                  <div className="catalog-workspace">
+                    <MediaInfoPanel query={query} searched={searched && !error} />
+                    <section className="catalog-main">
+                      <div className="catalog-toolbar">
+                        <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
+                        {searched && !error && <div className="catalog-toolbar-actions">
+                          <div className="catalog-sort-control">
+                            <Select value={filters.sortMode} onValueChange={(value) => updateFilter('sortMode', value as FilterState['sortMode'])}>
+                              <SelectTrigger aria-label="Порядок результатов"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="seeders">По сидам</SelectItem>
+                                <SelectItem value="size">По размеру</SelectItem>
+                                <SelectItem value="quality">По качеству</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
-                        )}
-                      </section>
-                    )}
-
-                    <FiltersPanel
-                      open={filtersOpen}
-                      options={filterOptions}
-                      filters={filters}
-                      onChange={updateFilter}
-                      onReset={() => setFilters(initialFilters)}
-                      onClose={() => setFiltersOpen(false)}
-                    />
-                  </section>
-                </div>
-              </section>
-            </>
-          )}
-
+                          <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
+                            <span>Фильтр</span>
+                            {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
+                          </button>
+                        </div>}
+                      </div>
+                      <SearchStatus loading={loading} />
+                      {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
+                      {searched && !error && (
+                        <section className="results-section" aria-live="polite">
+                          <div className="results-heading"><h2>Раздачи</h2><span className="results-total">{filteredResults.length}</span></div>
+                          {results.length === 0 ? <p className="empty-results">По этому запросу ничего не найдено.</p> : (
+                            <div className="catalog-results"><div className="catalog-scroll"><TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} /></div></div>
+                          )}
+                        </section>
+                      )}
+                      <FiltersPanel open={filtersOpen} options={filterOptions} filters={filters} onChange={updateFilter} onReset={() => setFilters(initialFilters)} onClose={() => setFiltersOpen(false)} />
+                    </section>
+                  </div>
+                </section>
+              )}
+            </div>
+          </section>
           <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
             <DialogContent>
               <DialogHeader>
                 <span className="text-[9px] font-bold tracking-[1.4px] text-[#c18a53]">AREV · ИСТОЧНИКИ</span>
                 <DialogTitle>Сервер поиска</DialogTitle>
-                <DialogDescription>
-                  Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.
-                </DialogDescription>
+                <DialogDescription>Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.</DialogDescription>
               </DialogHeader>
               <div className="grid gap-2">
                 <label className="text-[11px] font-semibold text-[#c9c6c2]" htmlFor="jacred-server-url">Адрес сервера</label>
-                <input
-                  id="jacred-server-url"
-                  className="h-11 w-full rounded-lg border border-white/10 bg-white/[0.055] px-3 text-xs text-[#eeeae4] outline-none transition-colors placeholder:text-[#77767d] focus:border-[#d69a57]/60 focus:ring-2 focus:ring-[#d69a57]/15"
-                  type="url"
-                  value={jacRedUrl}
-                  onChange={(event) => setJacRedUrl(event.target.value)}
-                  placeholder="https://jac.red"
-                  spellCheck={false}
-                />
+                <input id="jacred-server-url" className="h-11 w-full rounded-lg border border-white/10 bg-white/[0.055] px-3 text-xs text-[#eeeae4] outline-none transition-colors placeholder:text-[#77767d] focus:border-[#d69a57]/60 focus:ring-2 focus:ring-[#d69a57]/15" type="url" value={jacRedUrl} onChange={(event) => setJacRedUrl(event.target.value)} placeholder="https://jac.red" spellCheck={false} />
               </div>
               <DialogFooter>
-                <Button variant="secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>
-                  Проверить
-                </Button>
-                <Button onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>
-                  Сохранить
-                </Button>
+                <Button variant="secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Проверить</Button>
+                <Button onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Сохранить</Button>
               </DialogFooter>
               {settingsMessage && <p className="m-0 text-xs leading-relaxed text-[#e4b47e]" role="status">{settingsMessage}</p>}
-              <p className="m-0 text-[10px] leading-relaxed text-[#85838b]">
-                Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.
-              </p>
+              <p className="m-0 text-[10px] leading-relaxed text-[#85838b]">Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.</p>
             </DialogContent>
           </Dialog>
-        </>
+        </div>
       )}
-
       {playerOpen && <PlayerView title={playingTitle} loading={playbackLoading} error={playbackError} onBack={() => void handlePlayerBack()} />}
     </main>
   )
