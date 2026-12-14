@@ -8,6 +8,7 @@ import { SearchStatus } from './components/search/SearchStatus'
 import { FiltersPanel } from './components/filters/FiltersPanel'
 import { TorrentList } from './components/catalog/TorrentList'
 import { CustomSelect } from './components/CustomSelect'
+import { PlayerView } from './components/player/PlayerView'
 
 const initialFilters: FilterState = {
   qualities: [],
@@ -30,6 +31,10 @@ export default function App() {
   const [jacRedUrl, setJacRedUrl] = useState('https://jac.red')
   const [settingsBusy, setSettingsBusy] = useState(false)
   const [settingsMessage, setSettingsMessage] = useState('')
+  const [playerOpen, setPlayerOpen] = useState(false)
+  const [playingTitle, setPlayingTitle] = useState('')
+  const [playbackLoading, setPlaybackLoading] = useState(false)
+  const [playbackError, setPlaybackError] = useState('')
 
   useEffect(() => {
     void window.arev.getJacRedSettings().then((settings) => setJacRedUrl(settings.baseUrl)).catch(() => {
@@ -96,11 +101,32 @@ export default function App() {
     }
   }
 
+  async function handlePlayTorrent(torrent: TorrentResult) {
+    setPlayingTitle(torrent.title)
+    setPlaybackError('')
+    setPlaybackLoading(true)
+    setPlayerOpen(true)
+    try {
+      const result = await window.arev.playTorrent(torrent.magnetUri, torrent.title)
+      setPlayingTitle(result.title)
+    } catch (cause) {
+      setPlaybackError(cause instanceof Error ? cause.message : 'Не удалось запустить раздачу.')
+    } finally {
+      setPlaybackLoading(false)
+    }
+  }
+
+  async function handlePlayerBack() {
+    await window.arev.stopPlayer().catch(() => undefined)
+    setPlayerOpen(false)
+    setPlaybackError('')
+  }
+
   return (
     <main className="app-shell">
-      <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
+      {!playerOpen && <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />}
 
-      <section className="search-view">
+      <section className={playerOpen ? 'search-view is-hidden' : 'search-view'}>
         <div className="catalog-workspace">
           <MediaInfoPanel query={query} searched={searched && !error}  />
 
@@ -143,7 +169,7 @@ export default function App() {
                 ) : (
                   <div className="catalog-results">
                     <div className="catalog-scroll">
-                      <TorrentList torrents={filteredResults} />
+                      <TorrentList torrents={filteredResults} onPlay={handlePlayTorrent} />
                     </div>
                   </div>
                 )}
@@ -167,7 +193,6 @@ export default function App() {
               onClose={() => setFiltersOpen(false)}
             />
 
-            <canvas id="mpv-canvas" className="video-canvas" hidden />
             {settingsOpen && (
               <div className="source-settings-layer" role="presentation" onMouseDown={(event) => {
                 if (event.target === event.currentTarget) setSettingsOpen(false)
@@ -193,6 +218,7 @@ export default function App() {
         </div>
       </section>
 
+      {playerOpen && <PlayerView title={playingTitle} loading={playbackLoading} error={playbackError} onBack={() => void handlePlayerBack()} />}
     </main>
   )
 }
