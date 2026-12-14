@@ -83,9 +83,10 @@ button { color: inherit; }
   overflow-y: hidden;
   scrollbar-width: none;
   scroll-behavior: smooth;
-  padding: 24px 0 28px;
+  padding: 24px 48px 28px 0;
   margin: -24px 0;
   scroll-padding-left: 48px;
+  scroll-padding-right: 48px;
 }
 .movie-row__rail::-webkit-scrollbar { display: none; }
 .movie-card { position: relative; flex: 0 0 180px; width: 180px; min-width: 180px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
