@@ -9,6 +9,7 @@ export interface TmdbMedia {
   release_date?: string
   first_air_date?: string
   vote_average?: number
+  genre_ids?: number[]
 }
 
 export interface TmdbGenre {
@@ -28,7 +29,7 @@ export interface TmdbDetails extends TmdbMedia {
 }
 
 export interface TmdbHomeRow {
-  id: 'trending' | 'movies' | 'tv'
+  id: 'trending' | 'movies' | 'tv' | 'top-rated' | 'fantasy'
   title: string
   items: TmdbMedia[]
 }
