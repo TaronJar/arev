@@ -108,7 +108,7 @@ export default function App() {
             <div className="catalog-toolbar">
               <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
               {searched && !error && <div className="catalog-toolbar-actions">
-                <label className="catalog-sort-control">
+                <div className="catalog-sort-control">
                   <CustomSelect
                     ariaLabel="Порядок результатов"
                     value={filters.sortMode}
@@ -119,7 +119,7 @@ export default function App() {
                       { value: 'quality', label: 'По качеству' }
                     ]}
                   />
-                </label>
+                </div>
                 <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
                 <span>Фильтр</span>
