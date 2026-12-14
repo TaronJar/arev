@@ -1,6 +1,6 @@
 # Arev
 
-A minimal Windows desktop application for finding torrent releases and streaming movies and series.
+A Windows desktop application for discovering movies and series through TMDB and finding torrent releases for streaming.
 
 ## Stack
 
@@ -8,6 +8,8 @@ A minimal Windows desktop application for finding torrent releases and streaming
 - React
 - TypeScript
 - Vite via electron-vite
+- TMDB catalog via Lampa's publicly reachable TMDB proxy and image mirrors
+- JacRed, TorrServer and mpv integrations
 
 ## Requirements
 
@@ -28,4 +30,8 @@ npm run build
 npm run preview
 ```
 
-The current milestone is the desktop shell and initial search interface. Torrent search and playback are not connected yet.
+## Acknowledgements
+
+- [Lampa](https://github.com/yumata/lampa-source) for the TMDB proxy and image-mirror approach used by the catalog integration.
+
+Arev is an independent project and is not affiliated with or endorsed by Lampa or TMDB. Proxy availability and access policies are controlled by their respective operators.
