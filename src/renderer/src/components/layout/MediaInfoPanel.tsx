@@ -16,15 +16,11 @@ export function MediaInfoPanel({ query, searched }: MediaInfoPanelProps) {
         <span>AREV</span>
       </div>
 
-      <div className="media-info-copy">
-        <h1>{query.trim() || 'Что будем смотреть?'}</h1>
-        {!searched && <p>Введите название фильма или сериала, чтобы найти доступные раздачи.</p>}
-      </div>
-
-      <div className="media-info-foot">
-        <span className={searched ? 'connection-indicator is-ready' : 'connection-indicator'} />
-        {searched ? 'Результаты поиска' : 'Готов к поиску'}
-      </div>
+      {query.trim() && (
+        <div className="media-info-copy">
+          <h1>{query.trim()}</h1>
+        </div>
+      )}
     </aside>
   )
 }
