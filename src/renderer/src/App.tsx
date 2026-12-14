@@ -11,7 +11,7 @@ import { Button } from './components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './components/ui/select'
 import { PlayerView } from './components/player/PlayerView'
-import { Home, Search, Film, Tv, Settings2 } from 'lucide-react'
+import { Home, Search, Settings2 } from 'lucide-react'
 
 const initialFilters: FilterState = {
   qualities: [],
@@ -143,8 +143,6 @@ export default function App() {
               <button className={searchOpen ? 'lampa-nav-item active' : 'lampa-nav-item'} type="button" onClick={() => setSearchOpen(true)}>
                 <Search size={18} /><span>Поиск раздач</span>
               </button>
-              <div className="lampa-nav-item is-muted"><Film size={18} /><span>Фильмы</span></div>
-              <div className="lampa-nav-item is-muted"><Tv size={18} /><span>Сериалы</span></div>
             </div>
             <div className="lampa-sidebar-bottom">
               <button className="lampa-nav-item" type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>
