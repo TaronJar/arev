@@ -1,6 +1,6 @@
 .app-shell:has(.home-screen) {
   padding: 0;
-  background: #edf1f7;
+  background: transparent;
 }
 
 .home-screen {
@@ -13,11 +13,9 @@
   flex-direction: column;
   overflow: hidden;
   color: #202938;
-  background:
-    radial-gradient(ellipse at 12% 8%, rgba(121, 164, 220, .28), transparent 34%),
-    radial-gradient(ellipse at 88% 24%, rgba(194, 170, 232, .24), transparent 32%),
-    radial-gradient(ellipse at 55% 100%, rgba(143, 194, 190, .22), transparent 42%),
-    linear-gradient(135deg, #f5f7fb 0%, #e9eef6 48%, #f4f5fa 100%);
+  background: rgba(255, 255, 255, .10);
+  backdrop-filter: blur(30px) saturate(145%);
+  -webkit-backdrop-filter: blur(30px) saturate(145%);
 }
 
 .home-topbar {
@@ -28,9 +26,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 clamp(24px, 4vw, 64px);
-  border-bottom: 1px solid rgba(255,255,255,.72);
-  background: rgba(255,255,255,.52);
-  box-shadow: 0 8px 28px rgba(57, 73, 101, .045);
+  border-bottom: 1px solid rgba(255,255,255,.48);
+  background: rgba(255,255,255,.24);
+  box-shadow: 0 8px 28px rgba(35, 48, 68, .055);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
@@ -53,8 +51,8 @@
   border: 1px solid rgba(255,255,255,.82);
   border-radius: 50%;
   color: #66748a;
-  background: rgba(255,255,255,.58);
-  box-shadow: 0 4px 14px rgba(54, 73, 104, .07);
+  background: rgba(255,255,255,.28);
+  box-shadow: 0 4px 14px rgba(54, 73, 104, .06);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
@@ -139,14 +137,14 @@
   inset: 0 0 auto;
   height: min(72vh, 680px);
   overflow: hidden;
-  background: rgba(229, 235, 244, .82);
+  background: rgba(255, 255, 255, .12);
 }
 .tmdb-detail-backdrop::after {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(239,243,249,.96) 0%, rgba(239,243,249,.84) 34%, rgba(239,243,249,.30) 100%),
-    linear-gradient(0deg, #edf1f7 0%, rgba(237,241,247,.10) 76%);
+    linear-gradient(90deg, rgba(239,243,249,.82) 0%, rgba(239,243,249,.60) 34%, rgba(239,243,249,.12) 100%),
+    linear-gradient(0deg, rgba(239,243,249,.94) 0%, rgba(237,241,247,.06) 76%);
   content: '';
 }
 .tmdb-detail-backdrop img {
@@ -171,8 +169,8 @@
   border: 1px solid rgba(255,255,255,.86);
   border-radius: 10px;
   color: #526078;
-  background: rgba(255,255,255,.62);
-  box-shadow: 0 8px 24px rgba(49,65,94,.08);
+  background: rgba(255,255,255,.26);
+  box-shadow: 0 8px 24px rgba(49,65,94,.07);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   font-size: 12px;
