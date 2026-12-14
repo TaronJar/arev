@@ -17,7 +17,7 @@ export function SearchForm({ query, loading, onQueryChange, onSubmit }: SearchFo
         <Search aria-hidden="true" />
         <Input
           autoFocus
-          className="search-field"
+          className="search-field focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none"
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
