@@ -82,8 +82,13 @@ function MediaRow({ row, rowIndex, onSelect }: { row: TmdbHomeRow; rowIndex: num
     event.preventDefault()
     const rowCount = document.querySelectorAll('[data-media-row]').length
     const nextRow = Math.max(0, Math.min(rowIndex + direction[0], rowCount - 1))
-    const nextIndex = direction[0] === 0 ? Math.max(0, Math.min(cardIndex + direction[1], row.items.length - 1)) : cardIndex
-    const next = document.querySelector<HTMLButtonElement>('[data-media-row="' + nextRow + '"] [data-media-card="' + nextIndex + '"]')
+    const targetRow = document.querySelector<HTMLElement>('[data-media-row="' + nextRow + '"]')
+    const targetCards = targetRow?.querySelectorAll<HTMLButtonElement>('[data-media-card]') 
+    if (!targetCards?.length) return
+    const nextIndex = direction[0] === 0
+      ? Math.max(0, Math.min(cardIndex + direction[1], targetCards.length - 1))
+      : Math.min(cardIndex, targetCards.length - 1)
+    const next = targetCards[nextIndex]
     next?.focus({ preventScroll: true })
     next?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }
