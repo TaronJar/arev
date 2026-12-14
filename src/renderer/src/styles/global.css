@@ -63,3 +63,10 @@ button, input, select { font: inherit; }
   .media-info-foot { grid-column: 2; margin: 0; padding: 0; }
   .catalog-main > .results-section { min-height: 400px; }
 }
+
+/* Borderless visual treatment */
+*,
+*::before,
+*::after {
+  border-color: transparent !important;
+}
