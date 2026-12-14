@@ -10,7 +10,7 @@ interface FiltersPanelProps {
   onClose: () => void
 }
 
-type CategoryKey = 'qualities' | 'voices' | 'videoTypes' | 'contentTypes' | 'trackers' | 'minimumSeeders' | 'sortMode'
+type CategoryKey = 'qualities' | 'voices' | 'videoTypes' | 'contentTypes' | 'trackers' | 'sortMode'
 
 function formatContentType(value: string): string {
   const normalized = value.trim().toLocaleLowerCase('ru')
@@ -34,9 +34,6 @@ function formatContentType(value: string): string {
 
 export function FiltersPanel({ open, options, filters, onChange, onReset, onClose }: FiltersPanelProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryKey | null>(null)
-
-  const activeCount = filters.qualities.length + filters.voices.length + filters.videoTypes.length +
-    filters.contentTypes.length + filters.trackers.length + (Number(filters.minimumSeeders) > 0 ? 1 : 0)
 
   useEffect(() => {
     if (!open) setActiveCategory(null)
@@ -71,10 +68,9 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
     { key: 'videoTypes', title: 'Тип видео', description: 'Формат релиза', icon: '▤', count: options.videoTypes.length, summary: filters.videoTypes.join(', ') },
     { key: 'contentTypes', title: 'Тип контента', description: 'Категория раздачи', icon: '▣', count: options.contentTypes.length, summary: filters.contentTypes.map(formatContentType).join(', ') },
     { key: 'trackers', title: 'Трекеры', description: 'Источник раздачи', icon: '◎', count: options.trackers.length, summary: filters.trackers.join(', ') },
-    { key: 'minimumSeeders', title: 'Минимум сидов', description: 'Отсеять малопопулярные раздачи', icon: '↑', count: 1, summary: Number(filters.minimumSeeders) > 0 ? filters.minimumSeeders : '' },
     { key: 'sortMode', title: 'Сортировка', description: 'Порядок результатов', icon: '⇅', count: 1, summary: filters.sortMode === 'seeders' ? 'Больше сидов' : filters.sortMode === 'size' ? 'Больший размер' : 'Выше качество' }
   ]
-  const categories = categoryItems.filter((category) => category.key === 'minimumSeeders' || category.key === 'sortMode' || category.count > 0)
+  const categories = categoryItems.filter((category) => category.key === 'sortMode' || category.count > 0)
 
   const currentCategory = categories.find((category) => category.key === activeCategory)
 
@@ -105,7 +101,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
                     <small>{category.summary || category.description}</small>
                   </span>
                   <span className="filter-category-meta">
-                    {category.key === 'minimumSeeders' || category.key === 'sortMode' ? '' : category.summary ? category.summary.split(',').length : ''}
+                    {category.key === 'sortMode' ? '' : category.summary ? category.summary.split(',').length : ''}
                     <span aria-hidden="true">›</span>
                   </span>
                 </button>
@@ -128,11 +124,6 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
               {activeCategory === 'trackers' && <div className="filter-chips">{options.trackers.map((value) =>
                 <button type="button" className={filters.trackers.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.trackers, 'trackers')}>{value}</button>
               )}</div>}
-              {activeCategory === 'minimumSeeders' && (
-                <label className="filter-field-label">Минимальное количество сидов
-                  <input className="seed-input" type="number" min="0" value={filters.minimumSeeders} onChange={(event) => onChange('minimumSeeders', event.target.value)} />
-                </label>
-              )}
               {activeCategory === 'sortMode' && (
                 <label className="filter-field-label">Сортировать результаты
                   <select className="sort-select" value={filters.sortMode} onChange={(event) => onChange('sortMode', event.target.value as SortMode)}>
@@ -145,8 +136,6 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
             </div>
           )}
         </div>
-
-        
       </aside>
     </div>
   )
