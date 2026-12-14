@@ -13,7 +13,7 @@ interface HomeViewProps {
 
 export function HomeView({ query, loading, error, onQueryChange, onSubmit, onOpenSettings }: HomeViewProps) {
   return (
-    <main className="home-screen">
+    <section className="home-screen">
       <header className="home-topbar">
         <a className="home-brand" href="#" aria-label="Arev, главная">AREV<span>.</span></a>
         <div className="home-topbar__right">
@@ -73,6 +73,6 @@ export function HomeView({ query, loading, error, onQueryChange, onSubmit, onOpe
           </article>
         </div>
       </section>
-    </main>
+    </section>
   )
 }
