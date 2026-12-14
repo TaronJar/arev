@@ -17,7 +17,7 @@ export function HomeView({ query, loading, error, onQueryChange, onSubmit, onOpe
       <header className="home-topbar">
         <a className="home-brand" href="#" aria-label="Arev, главная">AREV<span>.</span></a>
         <div className="home-topbar__right">
-          <span className="home-topbar__status"><i /> Поиск готов</span>
+          <span className="home-topbar__status"><i /> WINDOWS DESKTOP</span>
           <button className="home-settings" type="button" onClick={onOpenSettings} aria-label="Настройки источника" title="Настройки источника">
             <Settings2 size={19} />
           </button>
