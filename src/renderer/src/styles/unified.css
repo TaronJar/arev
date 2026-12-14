@@ -33,13 +33,50 @@
   -moz-osx-font-smoothing: grayscale;
 }
 body { color: var(--text-primary); background: #e8e8e6; }
-.app-shell { background: transparent; color: var(--text-primary); }
+.app-shell {
+  --ambient-glow-a: rgba(255,255,255,.88);
+  --ambient-glow-b: rgba(201,200,194,.34);
+  --ambient-glow-c: rgba(255,255,255,.24);
+  --ambient-base: #e8e8e6;
+  background: transparent;
+  color: var(--text-primary);
+}
+.app-shell[data-ambient="violet"] {
+  --ambient-glow-a: rgba(174,139,213,.62);
+  --ambient-glow-b: rgba(112,79,158,.34);
+  --ambient-glow-c: rgba(235,220,250,.30);
+  --ambient-base: #e9e2ef;
+}
+.app-shell[data-ambient="emerald"] {
+  --ambient-glow-a: rgba(124,177,143,.58);
+  --ambient-glow-b: rgba(65,125,91,.32);
+  --ambient-glow-c: rgba(221,241,226,.30);
+  --ambient-base: #e5eee8;
+}
+.app-shell[data-ambient="rose"] {
+  --ambient-glow-a: rgba(218,139,157,.58);
+  --ambient-glow-b: rgba(164,82,105,.30);
+  --ambient-glow-c: rgba(255,224,231,.30);
+  --ambient-base: #f0e5e8;
+}
+.app-shell[data-ambient="amber"] {
+  --ambient-glow-a: rgba(224,177,103,.60);
+  --ambient-glow-b: rgba(166,116,51,.30);
+  --ambient-glow-c: rgba(255,237,207,.30);
+  --ambient-base: #efe9df;
+}
+.app-shell[data-ambient="crimson"] {
+  --ambient-glow-a: rgba(194,102,111,.54);
+  --ambient-glow-b: rgba(126,48,59,.30);
+  --ambient-glow-c: rgba(249,220,220,.26);
+  --ambient-base: #eee4e3;
+}
 .app-shell::before {
   background:
-    radial-gradient(ellipse at 12% 8%, rgba(255,255,255,.92), transparent 38%),
-    radial-gradient(ellipse at 86% 16%, rgba(255,255,255,.52), transparent 42%),
-    radial-gradient(ellipse at 52% 100%, rgba(255,255,255,.30), transparent 48%),
-    linear-gradient(135deg,#e8e8e6,#e8e8e6);
+    radial-gradient(ellipse at 12% 8%, var(--ambient-glow-a), transparent 42%),
+    radial-gradient(ellipse at 86% 16%, var(--ambient-glow-b), transparent 46%),
+    radial-gradient(ellipse at 52% 100%, var(--ambient-glow-c), transparent 52%),
+    linear-gradient(135deg,var(--ambient-base),var(--ambient-base));
   filter: blur(24px);
   opacity: 1;
 }
@@ -226,4 +263,38 @@ body { color: var(--text-primary); background: #e8e8e6; }
 button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
   outline: 2px solid rgba(216,74,85,.42);
   outline-offset: 2px;
+}
+
+
+/* Ambient glass color picker */
+.ambient-settings { display: grid; gap: 13px; margin: 2px 0 4px; }
+.ambient-settings-heading h3 { margin: 0; color: var(--text-primary); font-size: 13px; font-weight: 700; }
+.ambient-settings-heading p { margin: 4px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.5; }
+.ambient-theme-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.ambient-theme-option {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--text-secondary);
+  background: rgba(255,255,255,.28);
+  font: 550 10px 'Segoe UI Variable','Segoe UI',sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.ambient-theme-option:hover { background: rgba(255,255,255,.52); color: var(--text-primary); }
+.ambient-theme-option.is-selected {
+  color: var(--text-primary);
+  background: rgba(255,255,255,.62);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.78), 0 4px 14px rgba(45,61,86,.07);
+}
+.ambient-theme-swatch { width: 17px; height: 17px; flex: 0 0 17px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.07), 0 1px 4px rgba(0,0,0,.10); }
+.ambient-settings-divider { height: 1px; margin: 2px 0; background: rgba(120,125,130,.14); }
+@media (max-width: 420px) {
+  .ambient-theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
