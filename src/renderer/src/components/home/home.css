@@ -69,12 +69,24 @@ button { color: inherit; }
 .movie-row__arrows button { width: 34px; height: 30px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 5px; background: rgba(20,20,20,.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: white; cursor: pointer; }
 .movie-row__arrows button:hover { background: rgba(20,20,20,.72); }
 .movie-row__arrows svg { width: 17px; height: 17px; }
-.movie-row__viewport { position: relative; margin: 0 -4.2vw; padding: 0 4.2vw 18px; overflow: visible; }
-.movie-row__viewport::before, .movie-row__viewport::after { content: ""; position: absolute; z-index: 6; top: 0; bottom: 18px; width: 60px; pointer-events: none; opacity: 0; transition: opacity .18s ease; }
-.movie-row__viewport::before { left: 4.2vw; background: linear-gradient(90deg, #141414 0%, rgba(20,20,20,.72) 38%, transparent 100%); }
-.movie-row__viewport::after { right: 4.2vw; background: linear-gradient(270deg, #141414 0%, rgba(20,20,20,.72) 38%, transparent 100%); }
-.movie-row__viewport[data-scroll-left="true"]::before, .movie-row__viewport[data-scroll-right="true"]::after { opacity: 1; }
-.movie-row__rail { display: flex; gap: 9px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-behavior: smooth; padding: 24px 24px 28px; margin: -24px; scroll-padding-inline: 24px; }
+.movie-row__viewport {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0 56px 18px;
+  overflow: visible;
+}
+.movie-row__rail {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+  padding: 24px 24px 28px;
+  margin: -24px 0;
+  scroll-padding-inline: 24px;
+}
 .movie-row__rail::-webkit-scrollbar { display: none; }
 .movie-card { position: relative; flex: 0 0 180px; width: 180px; min-width: 180px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
 .movie-card[data-hover-origin="left"] { transform-origin: left center; }
@@ -124,9 +136,7 @@ button { color: inherit; }
   .movie-card, .skeleton-card { flex-basis: 170px; min-width: 170px; width: 170px; }
   .hero { padding-left: 3vw; }
   .movie-row { padding-left: 3vw; padding-right: 3vw; }
-  .movie-row__viewport { margin-left: -3vw; margin-right: -3vw; padding-left: 3vw; padding-right: 3vw; }
-  .movie-row__viewport::before { left: 3vw; }
-  .movie-row__viewport::after { right: 3vw; }
+  .movie-row__viewport { padding-left: 48px; padding-right: 48px; }
 }
 @media (max-width: 900px) {
   .main-nav { gap: 10px; }
