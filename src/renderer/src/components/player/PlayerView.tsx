@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 interface PlayerViewProps { title: string; loading: boolean; error: string; onBack: () => void }
 
@@ -6,7 +6,7 @@ type IconName = 'back' | 'play' | 'pause' | 'rewind' | 'forward' | 'volume' | 'm
 
 function PlayerIcon({ name, size = 20 }: { name: IconName; size?: number }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
-  const paths: Record<IconName, React.ReactNode> = {
+  const paths: Record<IconName, ReactNode> = {
     back: <><path d="m15 18-6-6 6-6" /><path d="M20 12H9" /></>,
     play: <path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none" />,
     pause: <><path d="M8 5v14" /><path d="M16 5v14" /></>,
