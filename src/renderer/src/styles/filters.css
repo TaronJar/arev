@@ -173,20 +173,6 @@
 .filter-chip:last-child.is-active { box-shadow: inset 3px 0 0 #d69a57; }
 .filter-tile-compact .filter-tile-heading { margin-bottom: 10px; }
 .filter-tile .seed-input, .filter-tile .sort-select { width: 100%; min-height: 38px; }
-.filter-back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 13px;
-  padding: 0;
-  border: 0;
-  color: #d6a66f;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.filter-back-button span { font-size: 20px; line-height: 10px; }
 .filter-category-list { display: flex; flex-direction: column; overflow: hidden; border-radius: 11px; background: rgba(255,255,255,.025); }
 .filter-category-row {
   display: flex;
