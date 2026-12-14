@@ -101,8 +101,9 @@ h1 span { color: #d69a57; }
 }
 .custom-select-option.is-selected {
   color: #e8b47b;
-  background: rgba(214,154,87,.12);
+  background: transparent;
 }
+.custom-select-option.is-selected:hover,
 .custom-select-option.is-selected.is-active { background: rgba(214,154,87,.18); }
 .custom-select-check { color: #d69a57; font-size: 13px; }
 @keyframes custom-select-enter {
