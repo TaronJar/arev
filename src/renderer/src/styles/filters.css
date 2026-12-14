@@ -101,7 +101,7 @@
   height: min(720px, calc(100vh - 48px));
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.08);
+  border: 0;
   border-radius: 18px;
   background: #1b1c20;
   box-shadow: 0 28px 90px rgba(0,0,0,.58);
