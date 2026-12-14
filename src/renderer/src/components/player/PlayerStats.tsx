@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import type { PlayerStatsSnapshot } from '../../env'
 
 interface PlayerStatsProps {
   stats: PlayerStatsSnapshot | null

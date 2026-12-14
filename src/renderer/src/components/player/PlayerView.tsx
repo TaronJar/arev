@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { PlayerStats } from './PlayerStats'
+import type { PlayerStatsSnapshot } from '../../env'
 
 interface PlayerViewProps { title: string; loading: boolean; error: string; onBack: () => void }
 

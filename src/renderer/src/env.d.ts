@@ -1,6 +1,6 @@
 import type { TorrentResult } from '../../shared/jacred'
 
-interface PlayerStatsSnapshot {
+export interface PlayerStatsSnapshot {
   video: { codec: unknown; decoder: unknown; width: unknown; height: unknown; fps: unknown; bitrate: unknown; pixelFormat: unknown; primaries: unknown; transfer: unknown; matrix: unknown }
   audio: { codec: unknown; sampleRate: unknown; channels: unknown }
   cache: { duration: unknown; speed: unknown; buffering: unknown; paused: unknown; details: unknown }
