@@ -7,6 +7,7 @@ const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 
 let mpv: Mpv | null = null
 let mainWindow: BrowserWindow | null = null
+let firstFrameLogged = false
 
 function initializeMpv() {
   try {
@@ -18,6 +19,15 @@ function initializeMpv() {
         console.log('[mpv event]', event)
       },
       onFrame: (frame) => {
+        if (!firstFrameLogged) {
+          firstFrameLogged = true
+          console.log('[mpv] First video frame:', {
+            kind: frame.kind,
+            width: frame.width,
+            height: frame.height,
+            pixelFormat: frame.pixelFormat
+          })
+        }
         if (
           frame.kind !== 'sharedTexture' ||
           !frame.handle?.ntHandle ||
@@ -111,6 +121,12 @@ function createWindow() {
   })
 
   window.once('ready-to-show', () => window.show())
+
+  window.webContents.once('did-finish-load', () => {
+    const testVideoUrl = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
+    const result = mpv?.command('loadfile', testVideoUrl)
+    console.log('[mpv] Test video load command:', result)
+  })
 
   if (process.env.ELECTRON_RENDERER_URL) {
     void window.loadURL(process.env.ELECTRON_RENDERER_URL)
