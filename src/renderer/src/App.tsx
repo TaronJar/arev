@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { TorrentResult } from '../../shared/jacred'
 
 type SortMode = 'seeders' | 'size' | 'quality'
@@ -34,6 +34,8 @@ export default function App() {
   const [trackers, setTrackers] = useState<string[]>([])
   const [minimumSeeders, setMinimumSeeders] = useState('0')
   const [sortMode, setSortMode] = useState<SortMode>('seeders')
+  const [visibleCount, setVisibleCount] = useState(20)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -88,6 +90,26 @@ export default function App() {
       return b.seeders - a.seeders
     })
   }, [results, qualities, voices, videoTypes, contentTypes, trackers, minimumSeeders, sortMode])
+
+  useEffect(() => {
+    setVisibleCount(20)
+  }, [filteredResults])
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current
+    if (!sentinel || visibleCount >= filteredResults.length) return
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleCount((current) => Math.min(current + 20, filteredResults.length))
+      }
+    }, { rootMargin: '500px 0px' })
+
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [visibleCount, filteredResults.length])
+
+  const visibleResults = filteredResults.slice(0, visibleCount)
 
   function toggleNumber(value: number, current: number[], update: (next: number[]) => void) {
     update(current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value])
@@ -241,7 +263,7 @@ export default function App() {
                 <div className="torrent-grid">
                   {filteredResults.length === 0 ? (
                     <p className="empty-results">Нет раздач с такими параметрами.</p>
-                  ) : filteredResults.map((torrent) => (
+                  ) : visibleResults.map((torrent) => (
                     <article className="torrent-card" key={torrent.id}>
                       <h3>{torrent.title}</h3>
                       <div className="torrent-badges">
@@ -262,7 +284,9 @@ export default function App() {
                       </div>
                     </article>
                   ))}
-                </div>
+                  {visibleCount < filteredResults.length && (
+                    <div className="lazy-sentinel" ref={loadMoreRef} aria-hidden="true" />
+                  )}
               </div>
             )}
           </section>
