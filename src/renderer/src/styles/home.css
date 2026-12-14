@@ -122,7 +122,13 @@
   border-radius: 10px;
 }
 .tmdb-card-copy h3 { transition: color .18s ease; }
-.tmdb-card:hover .tmdb-card-copy h3 { color: #fff; }
+.tmdb-card:hover .tmdb-card-copy h3 { color: #b92e3a; }
+.tmdb-card:focus-visible { outline: 2px solid rgba(195,61,73,.82); outline-offset: 4px; border-radius: 11px; }
+.tmdb-card:focus-visible .tmdb-poster { box-shadow: 0 0 0 3px rgba(255,255,255,.86), 0 0 0 5px rgba(195,61,73,.78), 0 16px 34px rgba(49,65,94,.20); }
+.tmdb-card:focus-visible .tmdb-card-copy h3 { color: #b92e3a; }
+.tmdb-row-scroller { scroll-behavior: smooth; }
+.tmdb-card { transition: transform .18s ease; }
+.tmdb-card:focus-visible { transform: translateY(-3px); }
 
 /* Страница фильма или сериала */
 .tmdb-detail {
