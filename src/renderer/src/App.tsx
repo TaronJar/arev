@@ -148,6 +148,7 @@ export default function App() {
 
   return (
     <main className={playerOpen ? 'app-shell player-mode' : 'app-shell'} data-ambient={ambientTheme}>
+      <div className="arev-background" aria-hidden="true" />
       {!playerOpen && (
         <div className="lampa-shell">
           <aside className="lampa-sidebar">
