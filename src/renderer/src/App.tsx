@@ -123,7 +123,7 @@ export default function App() {
             </div>
 
             <SearchStatus loading={loading} />
-            {error && <p className="search-error">{error}</p>}
+            {error && <div className="search-error"><span>{error}</span><button type="button" onClick={() => { setSettingsMessage(''); setSettingsOpen(true) }}>Настроить источник</button></div>}
 
             {searched && !error && (
               <section className="results-section" aria-live="polite">
@@ -162,6 +162,27 @@ export default function App() {
             />
 
             <canvas id="mpv-canvas" className="video-canvas" hidden />
+            {settingsOpen && (
+              <div className="source-settings-layer" role="presentation" onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setSettingsOpen(false)
+              }}>
+                <section className="source-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="source-settings-title">
+                  <div className="source-settings-heading">
+                    <div><span className="source-settings-kicker">AREV · ИСТОЧНИКИ</span><h2 id="source-settings-title">Сервер поиска</h2></div>
+                    <button className="source-settings-close" type="button" onClick={() => setSettingsOpen(false)} aria-label="Закрыть">×</button>
+                  </div>
+                  <p className="source-settings-description">Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.</p>
+                  <label className="source-settings-label" htmlFor="jacred-server-url">Адрес сервера</label>
+                  <input id="jacred-server-url" className="source-settings-input" type="url" value={jacRedUrl} onChange={(event) => setJacRedUrl(event.target.value)} placeholder="https://jac.red" spellCheck={false} />
+                  <div className="source-settings-actions">
+                    <button type="button" className="source-settings-secondary" onClick={() => void testJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Проверить</button>
+                    <button type="button" className="source-settings-primary" onClick={() => void saveJacRedServer()} disabled={settingsBusy || !jacRedUrl.trim()}>Сохранить</button>
+                  </div>
+                  {settingsMessage && <p className="source-settings-message" role="status">{settingsMessage}</p>}
+                  <p className="source-settings-note">Если сервер перестанет отвечать, Arev покажет ошибку с его адресом. Здесь можно заменить адрес без обновления приложения.</p>
+                </section>
+              </div>
+            )}
           </section>
         </div>
       </section>
