@@ -24,5 +24,8 @@ sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, width: 
 
 contextBridge.exposeInMainWorld('arev', {
   platform: process.platform,
-  searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query)
+  searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
+  getJacRedSettings: () => ipcRenderer.invoke('jacred:get-settings'),
+  saveJacRedSettings: (url: string) => ipcRenderer.invoke('jacred:save-settings', url),
+  testJacRedServer: (url: string) => ipcRenderer.invoke('jacred:test-server', url)
 })
