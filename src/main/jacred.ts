@@ -33,14 +33,13 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
   const normalizedQuery = query.trim()
   if (!normalizedQuery) return []
 
-  const baseUrl = (process.env.AREV_JACRED_URL || 'https://jacred.su').replace(/\\/+$/, '')
+  const baseUrl = (process.env.AREV_JACRED_URL || 'https://jacred.su').replace(/\/+$/, '')
   const endpoint = new URL('/api/v2.0/indexers/all/results', baseUrl)
   endpoint.searchParams.set('query', normalizedQuery)
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
-    // JacRed's edge closes connections from Node's default Undici user agent.
-    // Use a normal browser UA; no TLS verification is disabled.
+    // JacRed's edge may reject Node's default Undici user agent.
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
   }
   const apiKey = process.env.AREV_JACRED_API_KEY?.trim()
@@ -55,7 +54,7 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
     if (response.status === 401) {
       throw new Error('JacRed отклонил запрос. Проверьте API-ключ AREV_JACRED_API_KEY.')
     }
-    throw new Error(`JacRed вернул HTTP ${response.status}.`)
+    throw new Error(\`JacRed вернул HTTP \${response.status}.\`)
   }
 
   const payload: unknown = await response.json()
@@ -80,7 +79,7 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
       const infoUrl = asString(item.InfoUrl) || asString(item.Guid) || detailsUrl
 
       return {
-        id: `${asString(item.Tracker)}-${index}-${title}`,
+        id: \`\${asString(item.Tracker)}-\${index}-\${title}\`,
         title,
         tracker: asString(item.Tracker),
         category: asString(item.CategoryDesc),
