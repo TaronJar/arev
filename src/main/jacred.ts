@@ -71,7 +71,7 @@ export async function searchJacRed(query: string): Promise<TorrentResult[]> {
   const normalizedQuery = query.trim()
   if (!normalizedQuery) return []
 
-  const baseUrl = (process.env.AREV_JACRED_URL || 'https://jacred.su').replace(/\/+$/, '')
+  const baseUrl = (process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
   const endpoint = new URL('/api/v2.0/indexers/all/results', baseUrl)
   endpoint.searchParams.set('query', normalizedQuery)
 
