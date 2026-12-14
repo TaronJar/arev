@@ -3,10 +3,12 @@ interface SearchStatusProps {
 }
 
 export function SearchStatus({ loading }: SearchStatusProps) {
+  if (!loading) return null
+
   return (
     <div className="search-hint">
       <span className="status-dot" />
-      {loading ? 'Ищем раздачи в JacRed…' : 'Поиск через JacRed'}
+      Ищем раздачи…
     </div>
   )
 }
