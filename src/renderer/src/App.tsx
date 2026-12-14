@@ -230,8 +230,8 @@ export default function App() {
               </DialogHeader>
               <section className="ambient-settings" aria-labelledby="ambient-settings-title">
                 <div className="ambient-settings-heading">
-                  <h3 id="ambient-settings-title">Цвет атмосферы</h3>
-                  <p>Мягкое цветовое свечение на фоне всего интерфейса.</p>
+                  <h3 id="ambient-settings-title">Цвет фона</h3>
+                  <p>Один общий цвет под всем интерфейсом. Стеклянные элементы остаются прозрачными.</p>
                 </div>
                 <div className="ambient-theme-grid">
                   {ambientThemes.map((theme) => (
