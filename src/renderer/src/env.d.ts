@@ -10,7 +10,14 @@ declare global {
       testJacRedServer: (url: string) => Promise<{ ok: boolean; baseUrl: string }>
       playTorrent: (magnet: string, title: string) => Promise<{ title: string; fileName: string }>
       stopPlayer: () => Promise<void>
-      onPlayerEvent: (callback: (event: { type: string; reason?: string; error?: string }) => void) => () => void
+      togglePlayerPause: () => Promise<void>
+      seekPlayer: (seconds: number) => Promise<void>
+      setPlayerVolume: (volume: number) => Promise<void>
+      togglePlayerMute: () => Promise<void>
+      setPlayerSpeed: (speed: number) => Promise<void>
+      togglePlayerFullscreen: () => Promise<{ fullscreen: boolean }>
+      resizePlayerSurface: (width: number, height: number) => void
+      onPlayerEvent: (callback: (event: { type: string; reason?: string; error?: string; name?: string; value?: unknown }) => void) => () => void
     }
   }
 }
