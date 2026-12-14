@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { FilterState, TorrentResult } from './types/catalog'
 import { getFilterOptions, filterTorrents } from './services/torrentFilters'
 import { AppHeader } from './components/layout/AppHeader'
@@ -25,6 +25,16 @@ export default function App() {
   const [searched, setSearched] = useState(false)
   const [filters, setFilters] = useState<FilterState>(initialFilters)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [jacRedUrl, setJacRedUrl] = useState('https://jac.red')
+  const [settingsBusy, setSettingsBusy] = useState(false)
+  const [settingsMessage, setSettingsMessage] = useState('')
+
+  useEffect(() => {
+    void window.arev.getJacRedSettings().then((settings) => setJacRedUrl(settings.baseUrl)).catch(() => {
+      setSettingsMessage('Не удалось загрузить настройки источника.')
+    })
+  }, [])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -56,9 +66,38 @@ export default function App() {
     setFilters((current) => ({ ...current, [key]: value }))
   }
 
+  async function testJacRedServer() {
+    setSettingsBusy(true)
+    setSettingsMessage('Проверяем доступность сервера…')
+    try {
+      const result = await window.arev.testJacRedServer(jacRedUrl)
+      setSettingsMessage('Сервер отвечает (HTTP ' + result.status + ').')
+    } catch (cause) {
+      setSettingsMessage(cause instanceof Error ? cause.message : 'Сервер не отвечает.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  async function saveJacRedServer() {
+    setSettingsBusy(true)
+    setSettingsMessage('')
+    try {
+      const result = await window.arev.saveJacRedSettings(jacRedUrl)
+      setJacRedUrl(result.baseUrl)
+      setSettingsMessage('Адрес источника сохранён.')
+      setError('')
+      setSettingsOpen(false)
+    } catch (cause) {
+      setSettingsMessage(cause instanceof Error ? cause.message : 'Не удалось сохранить адрес.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
   return (
     <main className="app-shell">
-      <AppHeader />
+      <AppHeader onOpenSettings={() => { setSettingsMessage(''); setSettingsOpen(true) }} />
 
       <section className="search-view">
         <div className="catalog-workspace">
