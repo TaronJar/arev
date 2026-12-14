@@ -82,11 +82,8 @@ export default function App() {
             {searched && !error && (
               <section className="results-section" aria-live="polite">
                 <div className="results-heading">
-                  <div>
-                    <span className="results-kicker">КАТАЛОГ</span>
-                    <h2>Найденные раздачи</h2>
-                  </div>
-                  <span className="results-total">{filteredResults.length} <small>/ {results.length}</small></span>
+                  <h2>Раздачи</h2>
+                  <span className="results-total">{filteredResults.length}</span>
                 </div>
 
                 {results.length === 0 ? (
