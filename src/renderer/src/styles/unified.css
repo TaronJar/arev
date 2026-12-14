@@ -323,30 +323,27 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
   z-index: 1;
 }
 
+/* One continuous canvas: shell regions do not paint their own surfaces. */
 .lampa-shell,
+.lampa-sidebar,
 .lampa-main,
+.lampa-head,
 .lampa-content,
 .home-screen,
+.home-topbar,
 .home-canvas,
 .tmdb-home-rows,
 .tmdb-row,
-.tmdb-row-scroller {
+.tmdb-row-scroller,
+.topbar,
+.media-info-panel {
+  border: 0 !important;
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
-}
-
-.lampa-sidebar,
-.lampa-head,
-.home-topbar,
-.topbar,
-.media-info-panel {
-  border: 0 !important;
-  background: rgba(255,255,255,.10) !important;
-  box-shadow: none !important;
-  backdrop-filter: blur(26px) saturate(135%);
-  -webkit-backdrop-filter: blur(26px) saturate(135%);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .lampa-nav-item.active,
