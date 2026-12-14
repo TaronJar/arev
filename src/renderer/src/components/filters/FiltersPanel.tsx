@@ -123,7 +123,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
                 <button type="button" className={filters.videoTypes.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.videoTypes, 'videoTypes')}>{value}</button>
               )}</div>}
               {activeCategory === 'contentTypes' && <div className="filter-chips">{options.contentTypes.map((value) =>
-                <button type="button" className={filters.contentTypes.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.contentTypes, 'contentTypes')}>{value}</button>
+                <button type="button" className={filters.contentTypes.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.contentTypes, 'contentTypes')}>{formatContentType(value)}</button>
               )}</div>}
               {activeCategory === 'trackers' && <div className="filter-chips">{options.trackers.map((value) =>
                 <button type="button" className={filters.trackers.includes(value) ? 'filter-chip is-active' : 'filter-chip'} key={value} onClick={() => toggle(value, filters.trackers, 'trackers')}>{value}</button>
