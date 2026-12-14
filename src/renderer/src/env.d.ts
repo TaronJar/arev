@@ -7,7 +7,7 @@ declare global {
       searchTorrents: (query: string) => Promise<TorrentResult[]>
       getJacRedSettings: () => Promise<{ baseUrl: string }>
       saveJacRedSettings: (url: string) => Promise<{ baseUrl: string }>
-      testJacRedServer: (url: string) => Promise<{ ok: boolean; status: number; baseUrl: string }>
+      testJacRedServer: (url: string) => Promise<{ ok: boolean; baseUrl: string }>
     }
   }
 }
