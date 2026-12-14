@@ -266,9 +266,10 @@ button { color: inherit; }
 /* Full-page movie and series details */
 .details-page { position: fixed; z-index: 30; inset: 60px 0 0; display: block; overflow-y: auto; padding: 0; background: #141414; animation: details-backdrop-in .22s ease both; scrollbar-width: thin; scrollbar-color: #555 transparent; }
 .details-page__content { position: relative; width: 100%; max-height: none; min-height: 100%; overflow: visible; border: 0; border-radius: 0; background: #141414; box-shadow: none; animation: details-panel-in .26s cubic-bezier(.2,.75,.25,1) both; }
-.details-page__image { height: clamp(260px, 36vw, 440px); }
-.details-page__body { width: min(1120px, calc(100% - 96px)); margin: 0 auto; padding: 0 0 56px; }
-.details-page__heading { margin-top: -48px; }
+.details-page__content__image { height: clamp(260px, 36vw, 440px); }
+.details-page__content__body { width: min(1120px, calc(100% - 96px)); margin: 0 auto; padding: 0 0 56px; }
+.details-page__content__heading { margin-top: -48px; }
 .details-page--closing { animation: details-backdrop-out .2s ease both; }
 .details-page__content--closing { animation: details-panel-out .2s ease both; }
-@media (max-width: 700px) { .details-page__body { width: calc(100% - 40px); } .details-page__image { height: 260px; } }
+@media (max-width: 700px) { .details-page__content__body { width: calc(100% - 40px); } .details-page__content__image { height: 260px; } }
+.details-page__content__close { position: sticky; z-index: 5; top: 16px; float: right; margin: 16px 24px -52px 0; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; background: rgba(15,15,15,.72); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
