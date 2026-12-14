@@ -12,6 +12,26 @@ interface FiltersPanelProps {
 
 type CategoryKey = 'qualities' | 'voices' | 'videoTypes' | 'contentTypes' | 'trackers' | 'minimumSeeders' | 'sortMode'
 
+function formatContentType(value: string): string {
+  const normalized = value.trim().toLocaleLowerCase('ru')
+  const labels: Record<string, string> = {
+    movie: 'Фильм',
+    movies: 'Фильмы',
+    film: 'Фильм',
+    films: 'Фильмы',
+    tv: 'Сериал',
+    series: 'Сериал',
+    'tv series': 'Сериал',
+    anime: 'Аниме',
+    cartoon: 'Мультфильм',
+    cartoons: 'Мультфильмы',
+    animation: 'Мультфильм',
+    documentary: 'Документальный фильм',
+    documentaries: 'Документальные фильмы'
+  }
+  return labels[normalized] ?? value
+}
+
 export function FiltersPanel({ open, options, filters, onChange, onReset, onClose }: FiltersPanelProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryKey | null>(null)
 
@@ -49,7 +69,7 @@ export function FiltersPanel({ open, options, filters, onChange, onReset, onClos
     { key: 'qualities', title: 'Качество', description: 'Разрешение видео', icon: 'HD', count: options.qualities.length, summary: filters.qualities.join(', ') },
     { key: 'voices', title: 'Озвучка', description: 'Язык и студия', icon: '♫', count: options.voices.length, summary: filters.voices.join(', ') },
     { key: 'videoTypes', title: 'Тип видео', description: 'Формат релиза', icon: '▤', count: options.videoTypes.length, summary: filters.videoTypes.join(', ') },
-    { key: 'contentTypes', title: 'Тип контента', description: 'Категория раздачи', icon: '▣', count: options.contentTypes.length, summary: filters.contentTypes.join(', ') },
+    { key: 'contentTypes', title: 'Тип контента', description: 'Категория раздачи', icon: '▣', count: options.contentTypes.length, summary: filters.contentTypes.map(formatContentType).join(', ') },
     { key: 'trackers', title: 'Трекеры', description: 'Источник раздачи', icon: '◎', count: options.trackers.length, summary: filters.trackers.join(', ') },
     { key: 'minimumSeeders', title: 'Минимум сидов', description: 'Отсеять малопопулярные раздачи', icon: '↑', count: 1, summary: Number(filters.minimumSeeders) > 0 ? filters.minimumSeeders : '' },
     { key: 'sortMode', title: 'Сортировка', description: 'Порядок результатов', icon: '⇅', count: 1, summary: filters.sortMode === 'seeders' ? 'Больше сидов' : filters.sortMode === 'size' ? 'Больший размер' : 'Выше качество' }
