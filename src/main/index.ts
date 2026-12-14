@@ -180,7 +180,8 @@ function createWindow() {
     minHeight: 600,
     show: false,
     autoHideMenuBar: true,
-    transparent: true,\n    backgroundColor: '#00000000',
+    transparent: true,
+    backgroundColor: '#00000000',
     title: 'Arev',
     webPreferences: {
       preload: join(currentDirectory, '../preload/index.js'),
