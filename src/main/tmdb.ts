@@ -1,0 +1,75 @@
+import type { TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
+
+const API_KEY = '4ef0d7355d9ffb5151e987764708ce96'
+const API_MIRRORS = [
+  'https://apitmdb.cub.best/3/',
+  'https://apitmdb.cub.black/3/',
+  'https://apitmdb.cubnotrip.top/3/'
+]
+const CACHE_TTL = 15 * 60 * 1000
+
+interface TmdbListResponse {
+  results?: TmdbMedia[]
+}
+
+let cachedHome: TmdbHomeData | null = null
+
+async function request<T>(path: string): Promise<T> {
+  const errors: string[] = []
+
+  for (const mirror of API_MIRRORS) {
+    const url = new URL(path.replace(/^\/+/, ''), mirror)
+    url.searchParams.set('api_key', API_KEY)
+    url.searchParams.set('language', 'ru-RU')
+    url.searchParams.set('include_adult', 'false')
+    url.searchParams.set('email', '')
+
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(12_000) })
+      if (!response.ok) {
+        const body = await response.text().catch(() => '')
+        const message = `HTTP ${response.status}${body ? `: ${body.slice(0, 180)}` : ''}`
+        errors.push(`${new URL(mirror).host}: ${message}`)
+        if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+          throw new Error(message)
+        }
+        continue
+      }
+
+      return await response.json() as T
+    } catch (error) {
+      if (error instanceof Error && /^HTTP 4/.test(error.message)) throw error
+      errors.push(`${new URL(mirror).host}: ${error instanceof Error ? error.message : 'network error'}`)
+    }
+  }
+
+  throw new Error('Не удалось подключиться к TMDB через доступные прокси. ' + errors.join(' | '))
+}
+
+async function loadRow(
+  id: TmdbHomeRow['id'],
+  title: string,
+  path: string
+): Promise<TmdbHomeRow> {
+  const response = await request<TmdbListResponse>(path)
+  return {
+    id,
+    title,
+    items: Array.isArray(response.results) ? response.results.filter((item) => item && Number.isFinite(item.id)) : []
+  }
+}
+
+export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
+  if (!forceRefresh && cachedHome && Date.now() - cachedHome.updatedAt < CACHE_TTL) {
+    return cachedHome
+  }
+
+  const rows = await Promise.all([
+    loadRow('trending', 'Trending', 'trending/all/day'),
+    loadRow('movies', 'Popular Movies', 'movie/popular'),
+    loadRow('tv', 'Popular TV', 'tv/popular')
+  ])
+
+  cachedHome = { rows, updatedAt: Date.now() }
+  return cachedHome
+}
