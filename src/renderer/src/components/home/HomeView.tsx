@@ -34,14 +34,15 @@ function releaseYear(item: TmdbMedia) {
 function MovieCard({ item, onSelect }: { item: TmdbMedia; onSelect: (item: TmdbMedia) => void }) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
+  const imagePath = item.backdrop_path || item.poster_path
 
   return (
     <button className="movie-card" onClick={() => onSelect(item)} title={mediaTitle(item)}>
       <div className="movie-card__visual">
         {!imageLoaded && !imageFailed && <span className="movie-card__image-skeleton" />}
-        {item.backdrop_path && !imageFailed ? (
+        {imagePath && !imageFailed ? (
           <img
-            src={cardUrl(item.backdrop_path)}
+            src={cardUrl(imagePath)}
             alt=""
             loading="lazy"
             onLoad={() => setImageLoaded(true)}
