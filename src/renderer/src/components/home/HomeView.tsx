@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, RefreshCw, Settings2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import type { TmdbDetails, TmdbHomeData, TmdbMedia, TmdbHomeRow } from '../../../../shared/tmdb'
 
 interface HomeViewProps {
@@ -250,30 +250,6 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
 
   return (
     <section className="home-screen">
-      <header className="home-topbar">
-        <a className="home-brand" href="#" aria-label="АРЕВ, главная" onClick={(event) => { event.preventDefault(); closeDetails() }}>AREV<span>.</span></a>
-        <div className="home-topbar-actions">
-          <button
-            className="home-settings"
-            type="button"
-            onClick={() => void loadHome(true)}
-            aria-label="Обновить каталог"
-            title="Обновить каталог"
-            disabled={loading || Boolean(selected)}
-          >
-            <RefreshCw size={17} className={loading ? 'is-spinning' : ''} />
-          </button>
-          <button
-            className="home-settings"
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Настройки"
-            title="Настройки"
-          >
-            <Settings2 size={19} />
-          </button>
-        </div>
-      </header>
       <main className="home-canvas" aria-label="Главная страница Arev">
         {selected ? (
           <DetailView
