@@ -154,6 +154,11 @@ h1 span { color: #d69a57; }
   min-width: 0;
 }
 
+.lazy-sentinel {
+  width: 100%;
+  height: 1px;
+}
+
 .torrent-card {
   display: flex;
   min-width: 0;
