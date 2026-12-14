@@ -89,7 +89,7 @@ export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
     : 'Определяем разрешение…'
 
   return <section className={'player-view ' + (visible ? 'controls-visible' : 'controls-hidden')} onMouseMove={reveal} onMouseLeave={() => { if (!paused && !loading && !error) setVisible(false) }}>
-    <div className="player-stage" ref={stage}>
+    <div className="player-stage" ref={stage} onDoubleClick={(event) => { if ((event.target as HTMLElement).tagName === 'CANVAS') void window.arev.togglePlayerFullscreen() }}>
       <canvas id="mpv-canvas" aria-label="Видео" />
       {(loading || error) && <div className={'player-message ' + (error ? 'player-error' : '')}>{error || 'Подключаем раздачу к TorrServer…'}</div>}
       <div className="player-top-overlay">
