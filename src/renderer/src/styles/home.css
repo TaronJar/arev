@@ -97,3 +97,172 @@
   .tmdb-skeleton-heading { margin-inline: 18px; }
   .tmdb-error { flex-direction: column; align-items: flex-start; margin: 28px 18px; }
 }
+
+
+/* Карточки каталога */
+.tmdb-card {
+  display: block;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.tmdb-card:focus-visible {
+  outline: 2px solid #e50914;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+.tmdb-card-copy h3 { transition: color .18s ease; }
+.tmdb-card:hover .tmdb-card-copy h3 { color: #fff; }
+
+/* Страница фильма или сериала */
+.tmdb-detail {
+  position: relative;
+  min-height: 100%;
+  isolation: isolate;
+  overflow: hidden;
+}
+.tmdb-detail-backdrop {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 auto;
+  height: min(72vh, 680px);
+  overflow: hidden;
+  background: #111216;
+}
+.tmdb-detail-backdrop::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b0b0d 0%, rgba(11,11,13,.88) 30%, rgba(11,11,13,.28) 100%),
+    linear-gradient(0deg, #0b0b0d 0%, rgba(11,11,13,.08) 75%);
+  content: '';
+}
+.tmdb-detail-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .72;
+}
+.tmdb-detail-content {
+  width: min(1200px, 100%);
+  min-height: 620px;
+  margin: 0 auto;
+  padding: 28px clamp(24px, 4vw, 64px) 70px;
+}
+.tmdb-back-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 7px;
+  color: #eee;
+  background: rgba(12,12,15,.58);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.tmdb-back-button:hover {
+  border-color: rgba(255,255,255,.3);
+  background: rgba(255,255,255,.1);
+}
+.tmdb-detail-main {
+  display: grid;
+  grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(28px, 5vw, 64px);
+  margin-top: clamp(44px, 9vh, 100px);
+}
+.tmdb-detail-poster { width: 100%; max-width: 250px; }
+.tmdb-detail-poster .tmdb-poster {
+  border-radius: 11px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.45);
+}
+.tmdb-detail-copy { max-width: 720px; padding-top: 8px; }
+.tmdb-detail-kicker {
+  color: #e15b62;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.tmdb-detail-copy h1 {
+  margin: 12px 0 0;
+  color: #fff;
+  font-size: clamp(30px, 4.4vw, 54px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1.08;
+}
+.tmdb-detail-tagline {
+  margin: 13px 0 0;
+  color: #c7c3c2;
+  font-size: 15px;
+  font-style: italic;
+}
+.tmdb-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 14px;
+  margin-top: 22px;
+  color: #c2c0c3;
+  font-size: 12px;
+}
+.tmdb-detail-meta > span:not(:first-child)::before {
+  margin-right: 14px;
+  color: #66656b;
+  content: '·';
+}
+.tmdb-detail-meta .tmdb-detail-rating {
+  color: #f0c36d;
+  font-weight: 800;
+}
+.tmdb-detail-copy h2 {
+  margin: 36px 0 10px;
+  color: #f3f1ef;
+  font-size: 16px;
+  font-weight: 700;
+}
+.tmdb-detail-overview {
+  max-width: 680px;
+  margin: 0;
+  color: #d0cdd0;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.tmdb-detail-muted, .tmdb-detail-status {
+  color: #88868d;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.tmdb-detail-error {
+  color: #e7a0a0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.tmdb-detail-status { margin-top: 24px; }
+
+@media (max-width: 620px) {
+  .tmdb-detail-content { padding: 20px 18px 44px; }
+  .tmdb-detail-main {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 42px;
+  }
+  .tmdb-detail-poster { width: 104px; }
+  .tmdb-detail-poster .tmdb-rating { top: 5px; left: 5px; padding: 3px 4px; font-size: 9px; }
+  .tmdb-detail-copy { padding-top: 0; }
+  .tmdb-detail-copy h1 { margin-top: 8px; font-size: 27px; letter-spacing: -.7px; }
+  .tmdb-detail-kicker { font-size: 8px; letter-spacing: 1.3px; }
+  .tmdb-detail-tagline { font-size: 12px; }
+  .tmdb-detail-meta { gap: 7px 9px; margin-top: 14px; font-size: 10px; }
+  .tmdb-detail-meta > span:not(:first-child)::before { margin-right: 9px; }
+  .tmdb-detail-copy h2 { margin-top: 24px; font-size: 14px; }
+  .tmdb-detail-overview { font-size: 12px; line-height: 1.7; }
+  .tmdb-detail-backdrop { height: 540px; }
+}
