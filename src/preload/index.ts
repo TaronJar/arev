@@ -19,7 +19,10 @@ sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, width: 
 })
 
 contextBridge.exposeInMainWorld('arev', {
-  platform: process.platform,\n  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),\n  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),\n  closeWindow: () => ipcRenderer.invoke('window:close'),
+  platform: process.platform,
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),\n  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),\n  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),\n  closeWindow: () => ipcRenderer.invoke('window:close'),
   getTmdbHome: (forceRefresh = false) => ipcRenderer.invoke('tmdb:get-home', forceRefresh),
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
   searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
