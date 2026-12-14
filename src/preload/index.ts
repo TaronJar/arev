@@ -1,4 +1,4 @@
-import { contextBridge, sharedTexture } from 'electron'
+import { contextBridge, ipcRenderer, sharedTexture } from 'electron'
 
 sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, width: number, height: number) => {
   const videoFrame = importedSharedTexture.getVideoFrame()
@@ -23,5 +23,6 @@ sharedTexture.setSharedTextureReceiver(async ({ importedSharedTexture }, width: 
 })
 
 contextBridge.exposeInMainWorld('arev', {
-  platform: process.platform
+  platform: process.platform,
+  searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query)
 })
