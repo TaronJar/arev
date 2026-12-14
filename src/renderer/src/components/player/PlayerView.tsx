@@ -1,40 +1,125 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-interface PlayerViewProps {
-  title: string
-  loading: boolean
-  error: string
-  onBack: () => void
+interface PlayerViewProps { title: string; loading: boolean; error: string; onBack: () => void }
+
+const formatTime = (value: number) => {
+  if (!Number.isFinite(value) || value < 0) return '00:00'
+  const n = Math.floor(value), h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') : m + ':' + String(s).padStart(2, '0')
 }
 
 export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
-  const [status, setStatus] = useState('Ожидаем видеопоток…')
+  const [time, setTime] = useState(0), [duration, setDuration] = useState(0)
+  const [paused, setPaused] = useState(false), [volume, setVolume] = useState(100), [muted, setMuted] = useState(false)
+  const [buffering, setBuffering] = useState(false), [buffer, setBuffer] = useState(0)
+  const [width, setWidth] = useState(0), [height, setHeight] = useState(0)
+  const [status, setStatus] = useState('Подключение к потоку')
+  const [visible, setVisible] = useState(true), [settings, setSettings] = useState(false)
+  const [speed, setSpeed] = useState(1), [fullscreen, setFullscreen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stage = useRef<HTMLDivElement>(null)
 
-  useEffect(() => window.arev.onPlayerEvent((event) => {
-    if (event.type === 'start-file') setStatus('Открываем поток…')
-    if (event.type === 'file-loaded') setStatus('Файл загружен')
-    if (event.type === 'playback-restart') setStatus('Воспроизведение')
-    if (event.type === 'end-file') {
-      setStatus(event.reason === 'eof' ? 'Воспроизведение завершено' : event.reason === 'error' ? 'Ошибка воспроизведения' : 'Воспроизведение остановлено')
+  const reveal = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current)
+    setVisible(true)
+    if (!paused && !loading && !error) timer.current = setTimeout(() => { setVisible(false); setSettings(false) }, 2600)
+  }, [paused, loading, error])
+
+  useEffect(() => {
+    const off = window.arev.onPlayerEvent((e) => {
+      if (e.type === 'start-file') { setTime(0); setDuration(0); setWidth(0); setHeight(0); setStatus('Открываем поток…') }
+      if (e.type === 'file-loaded') setStatus('Файл загружен')
+      if (e.type === 'playback-restart') { setStatus('Воспроизведение'); setPaused(false) }
+      if (e.type === 'end-file') setStatus(e.reason === 'eof' ? 'Воспроизведение завершено' : 'Воспроизведение остановлено')
+      if (e.type === 'property-change') {
+        const v = e.value
+        if (e.name === 'time-pos' && typeof v === 'number') setTime(v)
+        if (e.name === 'duration' && typeof v === 'number') setDuration(v)
+        if (e.name === 'pause') setPaused(Boolean(v))
+        if (e.name === 'volume' && typeof v === 'number') setVolume(v)
+        if (e.name === 'mute') setMuted(Boolean(v))
+        if (e.name === 'paused-for-cache') setBuffering(Boolean(v))
+        if (e.name === 'cache-buffering-state' && typeof v === 'number') setBuffer(Math.max(0, Math.min(100, v)))
+        if (e.name === 'video-params/w' && typeof v === 'number') setWidth(v)
+        if (e.name === 'video-params/h' && typeof v === 'number') setHeight(v)
+      }
+    })
+    return () => { off(); if (timer.current) clearTimeout(timer.current) }
+  }, [])
+
+  useEffect(() => {
+    const el = stage.current
+    if (!el) return
+    let raf = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1
+        window.arev.resizePlayerSurface(Math.max(2, Math.round(r.width * dpr)), Math.max(2, Math.round(r.height * dpr)))
+      })
+    })
+    observer.observe(el)
+    return () => { observer.disconnect(); cancelAnimationFrame(raf) }
+  }, [])
+
+  useEffect(() => { reveal(); return () => { if (timer.current) clearTimeout(timer.current) } }, [reveal])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.tagName === 'INPUT') return
+      if (e.code === 'Space' || e.key.toLowerCase() === 'k') { e.preventDefault(); void window.arev.togglePlayerPause() }
+      else if (e.key === 'ArrowLeft') void window.arev.seekPlayer(Math.max(0, time - 10))
+      else if (e.key === 'ArrowRight') void window.arev.seekPlayer(Math.min(duration || time + 10, time + 10))
+      else if (e.key.toLowerCase() === 'm') void window.arev.togglePlayerMute()
+      else if (e.key.toLowerCase() === 'f') void window.arev.togglePlayerFullscreen()
+      reveal()
     }
-  }), [])
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [time, duration, reveal])
+  useEffect(() => {
+    const change = () => setFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', change)
+    return () => document.removeEventListener('fullscreenchange', change)
+  }, [])
 
-  return (
-    <section className="player-view">
-      <header className="player-header">
-        <button className="player-back" type="button" onClick={onBack}>
-          <span aria-hidden="true">‹</span>
-          Назад к раздачам
-        </button>
-        <div className="player-title" title={title}>{title}</div>
-      </header>
-      <div className="player-stage">
-        <canvas id="mpv-canvas" aria-label="Видео" />
-        {(loading || error) && <div className={error ? 'player-overlay player-error' : 'player-overlay'}>{error || 'Подключаем раздачу к TorrServer…'}</div>}
+  const seek = (v: number) => { setTime(v); void window.arev.seekPlayer(v) }
+  const pct = duration > 0 ? Math.min(100, time / duration * 100) : 0
+  const resolution = width && height
+    ? (height >= 2160 ? '4K UHD' : height >= 1440 ? 'QHD' : height >= 1080 ? 'Full HD' : height >= 720 ? 'HD' : 'SD') + ' · ' + width + '×' + height
+    : 'Определяем разрешение…'
+
+  return <section className={'player-view ' + (visible ? 'controls-visible' : 'controls-hidden')} onMouseMove={reveal} onMouseLeave={() => { if (!paused && !loading && !error) setVisible(false) }}>
+    <div className="player-stage" ref={stage}>
+      <canvas id="mpv-canvas" aria-label="Видео" />
+      {(loading || error) && <div className={'player-message ' + (error ? 'player-error' : '')}>{error || 'Подключаем раздачу к TorrServer…'}</div>}
+      <div className="player-top-overlay">
+        <button className="player-back" onClick={onBack} title="Назад к раздачам" aria-label="Назад">‹</button>
+        <div className="player-heading"><strong>{title}</strong><span>{resolution}</span></div>
+        <div className={'player-buffer ' + (buffering ? 'is-buffering' : '')}><i />{buffering ? 'Буферизация · ' + Math.round(buffer) + '%' : status}</div>
       </div>
-      <div className="player-footer">
-        <span className={error ? 'player-status is-error' : 'player-status'}>{error || (loading ? 'Получаем метаданные торрента…' : status)}</span>
+      <div className="player-bottom-overlay">
+        <div className="player-timeline">
+          <span>{formatTime(time)}</span>
+          <input type="range" min="0" max={Math.max(duration, 1)} step="0.1" value={Math.min(time, duration || time)} onChange={e => seek(Number(e.target.value))} style={{ background: 'linear-gradient(to right, #dfa15e ' + pct + '%, rgba(255,255,255,.3) ' + pct + '%)' }} aria-label="Позиция воспроизведения" />
+          <span>{formatTime(duration)}</span>
+        </div>
+        <div className="player-controls">
+          <div className="player-control-group">
+            <button onClick={() => void window.arev.togglePlayerPause()} title="Пауза / воспроизведение (Пробел)">{paused ? '▶' : 'Ⅱ'}</button>
+            <button onClick={() => void window.arev.seekPlayer(Math.max(0, time - 10))} title="Назад на 10 секунд">↶ 10</button>
+            <button onClick={() => void window.arev.seekPlayer(Math.min(duration || time + 10, time + 10))} title="Вперёд на 10 секунд">10 ↷</button>
+            <button onClick={() => void window.arev.togglePlayerMute()} title="Звук">{muted ? '🔇' : '🔊'}</button>
+            <input className="player-volume" type="range" min="0" max="100" value={muted ? 0 : volume} onChange={e => void window.arev.setPlayerVolume(Number(e.target.value))} aria-label="Громкость" />
+          </div>
+          <div className="player-control-group">
+            <div className="player-settings">
+              <button onClick={() => setSettings(v => !v)} title="Настройки">⚙</button>
+              {settings && <div className="player-settings-menu"><span>Скорость воспроизведения</span>{[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => <button key={v} className={speed === v ? 'selected' : ''} onClick={() => { setSpeed(v); void window.arev.setPlayerSpeed(v); setSettings(false) }}>{v}×</button>)}</div>}
+            </div>
+            <button onClick={async () => { const r = await window.arev.togglePlayerFullscreen(); setFullscreen(r.fullscreen) }} title={fullscreen ? 'Выйти из полного экрана (F)' : 'Полный экран (F)'}>⛶</button>
+          </div>
+        </div>
       </div>
-    </section>
-  )
+    </div>
+  </section>
 }
