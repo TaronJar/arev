@@ -1,5 +1,14 @@
 import type { TorrentResult } from '../../shared/jacred'
 
+interface PlayerStatsSnapshot {
+  video: { codec: unknown; decoder: unknown; width: unknown; height: unknown; fps: unknown; bitrate: unknown; pixelFormat: unknown; primaries: unknown; transfer: unknown; matrix: unknown }
+  audio: { codec: unknown; sampleRate: unknown; channels: unknown }
+  cache: { duration: unknown; speed: unknown; buffering: unknown; paused: unknown; details: unknown }
+  frames: { decoderDropped: unknown; dropped: unknown; outputDropped: unknown }
+  render: { backend: string; adapter: string | null; sharedTexture: boolean; hdrSupported: boolean; initialized: boolean } | null
+  torrServer: { connected: boolean; status: number | null }
+}
+
 declare global {
   interface Window {
     arev: {
@@ -10,6 +19,7 @@ declare global {
       testJacRedServer: (url: string) => Promise<{ ok: boolean; baseUrl: string }>
       playTorrent: (magnet: string, title: string) => Promise<{ title: string; fileName: string }>
       stopPlayer: () => Promise<void>
+      getPlayerStats: () => Promise<PlayerStatsSnapshot>
       togglePlayerPause: () => Promise<void>
       seekPlayer: (seconds: number) => Promise<void>
       setPlayerVolume: (volume: number) => Promise<void>

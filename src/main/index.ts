@@ -108,6 +108,53 @@ ipcMain.handle('player:play-torrent', async (_event, magnetValue: unknown, title
   return { title, fileName: videoFile.path }
 })
 
+
+ipcMain.handle('player:get-stats', async () => {
+  const read = (name: string): unknown => {
+    try { return mpv?.getRawProperty(name, 'node') ?? null }
+    catch { return null }
+  }
+  const backend = mpv?.getBackendInfo() ?? null
+  let torrServerConnected = false
+  let torrServerStatus: number | null = null
+  try {
+    const response = await fetch(torrServerUrl, { signal: AbortSignal.timeout(800) })
+    torrServerConnected = response.ok
+    torrServerStatus = response.status
+  } catch {
+    // Diagnostics must never interrupt playback.
+  }
+  return {
+    video: {
+      codec: read('video-codec'), decoder: read('hwdec-current'),
+      width: read('video-params/w'), height: read('video-params/h'),
+      fps: read('container-fps') ?? read('estimated-vf-fps'),
+      bitrate: read('video-bitrate'), pixelFormat: read('video-params/pixelformat'),
+      primaries: read('video-params/primaries'), transfer: read('video-params/gamma'),
+      matrix: read('video-params/colormatrix')
+    },
+    audio: {
+      codec: read('audio-codec-name'), sampleRate: read('audio-params/samplerate'),
+      channels: read('audio-params/channel-count')
+    },
+    cache: {
+      duration: read('demuxer-cache-duration'), speed: read('cache-speed'),
+      buffering: read('cache-buffering-state'), paused: read('paused-for-cache'),
+      details: read('demuxer-cache-state')
+    },
+    frames: {
+      decoderDropped: read('decoder-frame-drop-count'),
+      dropped: read('frame-drop-count'), outputDropped: read('vo-drop-frame-count')
+    },
+    render: backend ? {
+      backend: backend.backend, adapter: backend.adapterDescription ?? null,
+      sharedTexture: backend.sharedTexture, hdrSupported: backend.hdrSupported,
+      initialized: backend.initialized
+    } : null,
+    torrServer: { connected: torrServerConnected, status: torrServerStatus }
+  }
+})
+
 ipcMain.handle('player:stop', () => {
   if (mpv?.getBackendInfo().initialized) mpv.command('stop')
 })

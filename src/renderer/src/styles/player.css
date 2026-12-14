@@ -65,3 +65,28 @@
  .player-buffer { max-width:38%; }
 }
 @media(prefers-reduced-motion:reduce) { .player-top-overlay,.player-bottom-overlay,.player-controls button,.player-back { transition:none; } }
+
+
+/* Stats for nerds overlay */
+.player-stats-backdrop { position:absolute; z-index:8; inset:0; display:flex; align-items:flex-start; justify-content:flex-end; padding:22px; background:rgba(0,0,0,.28); pointer-events:auto; }
+.player-stats { display:flex; width:min(430px,calc(100vw - 32px)); max-height:calc(100% - 44px); flex-direction:column; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:17px; color:#f4f0e9; background:rgba(18,19,23,.94); box-shadow:0 22px 75px rgba(0,0,0,.58); backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px); }
+.player-stats-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:17px 17px 14px; border-bottom:1px solid rgba(255,255,255,.08); }
+.player-stats-header h2 { margin:4px 0 0; font-size:15px; font-weight:650; letter-spacing:-.02em; }
+.stats-eyebrow { color:#dba66f; font-size:9px; font-weight:700; letter-spacing:.14em; }
+.stats-actions { display:flex; align-items:center; gap:7px; }
+.stats-actions button { height:30px; padding:0 10px; border:1px solid rgba(255,255,255,.1); border-radius:8px; color:rgba(255,255,255,.78); background:rgba(255,255,255,.06); font-size:10px; cursor:pointer; }
+.stats-actions button:disabled { opacity:.4; cursor:default; }
+.stats-actions .stats-close { width:30px; padding:0; font-size:20px; line-height:1; }
+.player-stats-content { overflow:auto; padding:4px 17px 14px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.18) transparent; }
+.stats-section { padding:13px 0 10px; border-bottom:1px solid rgba(255,255,255,.075); }
+.stats-section h3 { margin:0 0 8px; color:#dca66e; font-size:9px; font-weight:750; letter-spacing:.13em; }
+.stats-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; min-height:23px; font-size:11px; }
+.stats-row span { color:rgba(239,235,229,.54); }
+.stats-row strong { overflow-wrap:anywhere; color:rgba(255,255,255,.91); font-size:11px; font-weight:560; text-align:right; font-variant-numeric:tabular-nums; }
+.stats-refreshing { padding:7px 0 2px; color:rgba(255,255,255,.4); font-size:10px; }
+.stats-footnote { margin:13px 0 2px; color:rgba(255,255,255,.38); font-size:9px; line-height:1.55; }
+.player-stats-footer { display:flex; justify-content:space-between; gap:10px; padding:10px 17px; border-top:1px solid rgba(255,255,255,.08); color:rgba(255,255,255,.36); font-size:9px; }
+@media(max-width:600px) {
+ .player-stats-backdrop { padding:12px; }
+ .player-stats { max-height:calc(100% - 24px); }
+}

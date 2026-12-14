@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('arev', {
   testJacRedServer: (url: string) => ipcRenderer.invoke('jacred:test-server', url),
   playTorrent: (magnet: string, title: string) => ipcRenderer.invoke('player:play-torrent', magnet, title),
   stopPlayer: () => ipcRenderer.invoke('player:stop'),
+  getPlayerStats: () => ipcRenderer.invoke('player:get-stats'),
   togglePlayerPause: () => ipcRenderer.invoke('player:toggle-pause'),
   seekPlayer: (seconds: number) => ipcRenderer.invoke('player:seek', seconds),
   setPlayerVolume: (volume: number) => ipcRenderer.invoke('player:set-volume', volume),

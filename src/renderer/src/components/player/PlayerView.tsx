@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { PlayerStats } from './PlayerStats'
 
 interface PlayerViewProps { title: string; loading: boolean; error: string; onBack: () => void }
 
@@ -35,6 +36,8 @@ export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
   const [status, setStatus] = useState('Подключение к потоку')
   const [visible, setVisible] = useState(true), [settings, setSettings] = useState(false)
   const [speed, setSpeed] = useState(1), [fullscreen, setFullscreen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false), [stats, setStats] = useState<PlayerStatsSnapshot | null>(null)
+  const [statsLoading, setStatsLoading] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const stage = useRef<HTMLDivElement>(null)
 
@@ -84,6 +87,7 @@ export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
   useEffect(() => { reveal(); return () => { if (timer.current) clearTimeout(timer.current) } }, [reveal])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key.toLowerCase() === 'j') { e.preventDefault(); setStatsOpen(v => !v); reveal(); return }
       if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.code === 'Space' || e.key.toLowerCase() === 'k') { e.preventDefault(); void window.arev.togglePlayerPause() }
       else if (e.key === 'ArrowLeft') void window.arev.seekPlayer(Math.max(0, time - 10))
@@ -95,6 +99,25 @@ export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [time, duration, reveal])
+  useEffect(() => {
+    if (!statsOpen) return
+    let active = true
+    const refresh = async () => {
+      setStatsLoading(true)
+      try {
+        const next = await window.arev.getPlayerStats()
+        if (active) setStats(next)
+      } catch {
+        // Retain the last successful snapshot if a poll fails.
+      } finally {
+        if (active) setStatsLoading(false)
+      }
+    }
+    void refresh()
+    const interval = window.setInterval(() => void refresh(), 1000)
+    return () => { active = false; window.clearInterval(interval) }
+  }, [statsOpen])
+
   useEffect(() => {
     const change = () => setFullscreen(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', change)
@@ -116,6 +139,7 @@ export function PlayerView({ title, loading, error, onBack }: PlayerViewProps) {
         <div className="player-heading"><strong>{title}</strong><span>{resolution}</span></div>
         <div className={'player-buffer ' + (buffering ? 'is-buffering' : '')}><i />{buffering ? 'Буферизация · ' + Math.round(buffer) + '%' : status}</div>
       </div>
+      {statsOpen && <PlayerStats stats={stats} loading={statsLoading} onClose={() => setStatsOpen(false)} />}
       <div className="player-bottom-overlay">
         <div className="player-timeline">
           <span>{formatTime(time)}</span>
