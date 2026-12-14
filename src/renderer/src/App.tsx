@@ -219,12 +219,33 @@ export default function App() {
           <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
             <DialogContent>
               <DialogHeader>
-                <span className="text-[9px] font-bold tracking-[1.4px] text-[#c18a53]">AREV · ИСТОЧНИКИ</span>
-                <DialogTitle>Сервер поиска</DialogTitle>
-                <DialogDescription>Укажи адрес совместимого сервера JacRed. Новый адрес сохранится и будет использоваться для следующих поисков.</DialogDescription>
+                <span className="text-[9px] font-bold tracking-[1.4px] text-[#c18a53]">AREV · НАСТРОЙКИ</span>
+                <DialogTitle>Настройки</DialogTitle>
+                <DialogDescription>Оформление приложения и адрес сервера поиска.</DialogDescription>
               </DialogHeader>
+              <section className="ambient-settings" aria-labelledby="ambient-settings-title">
+                <div className="ambient-settings-heading">
+                  <h3 id="ambient-settings-title">Цвет атмосферы</h3>
+                  <p>Мягкое цветовое свечение на фоне всего интерфейса.</p>
+                </div>
+                <div className="ambient-theme-grid">
+                  {ambientThemes.map((theme) => (
+                    <button
+                      key={theme.id}
+                      className={ambientTheme === theme.id ? 'ambient-theme-option is-selected' : 'ambient-theme-option'}
+                      type="button"
+                      onClick={() => setAmbientTheme(theme.id)}
+                      aria-pressed={ambientTheme === theme.id}
+                    >
+                      <span className="ambient-theme-swatch" style={{ backgroundColor: theme.color }} />
+                      <span>{theme.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <div className="ambient-settings-divider" />
               <div className="grid gap-2">
-                <label className="text-[11px] font-semibold text-[#c9c6c2]" htmlFor="jacred-server-url">Адрес сервера</label>
+                <label className="text-[11px] font-semibold text-[#c9c6c2]" htmlFor="jacred-server-url">Адрес сервера JacRed</label>
                 <input id="jacred-server-url" className="h-11 w-full rounded-lg border border-white/10 bg-white/[0.055] px-3 text-xs text-[#eeeae4] outline-none transition-colors placeholder:text-[#77767d] focus:border-[#d69a57]/60 focus:ring-2 focus:ring-[#d69a57]/15" type="url" value={jacRedUrl} onChange={(event) => setJacRedUrl(event.target.value)} placeholder="https://jac.red" spellCheck={false} />
               </div>
               <DialogFooter>
