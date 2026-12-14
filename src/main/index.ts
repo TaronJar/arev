@@ -54,6 +54,56 @@ ipcMain.handle('jacred:test-server', async (_event, value: unknown) => {
   return { ok: true, baseUrl }
 })
 
+
+ipcMain.handle('player:play-torrent', async (_event, magnetValue: unknown, titleValue: unknown) => {
+  if (typeof magnetValue !== 'string' || !magnetValue.trim().toLowerCase().startsWith('magnet:?')) {
+    throw new TypeError('У этой раздачи нет корректной magnet-ссылки.')
+  }
+  if (!mpv?.getBackendInfo().initialized) throw new Error('Видеодвижок mpv не инициализирован.')
+  if (!torrServerStartup) throw new Error('TorrServer ещё не запускался.')
+  await torrServerStartup
+
+  const magnet = magnetValue.trim()
+  const title = typeof titleValue === 'string' && titleValue.trim() ? titleValue.trim() : 'Arev stream'
+  const statUrl = new URL('/stream', torrServerUrl)
+  statUrl.searchParams.set('link', magnet)
+  statUrl.searchParams.set('stat', '')
+
+  let response: Response
+  try {
+    response = await fetch(statUrl, { signal: AbortSignal.timeout(120_000) })
+  } catch (error) {
+    const reason = error instanceof Error && error.name === 'TimeoutError'
+      ? 'TorrServer не успел получить метаданные раздачи.'
+      : 'Не удалось подключиться к TorrServer.'
+    throw new Error(reason)
+  }
+  if (!response.ok) {
+    const details = await response.text().catch(() => '')
+    throw new Error('TorrServer вернул HTTP ' + response.status + (details ? ': ' + details.slice(0, 240) : '.'))
+  }
+
+  const status = await response.json() as { file_stats?: Array<{ id?: number; path?: string; length?: number }> }
+  const videoExtensions = new Set(['.mkv', '.mp4', '.avi', '.mov', '.m4v', '.webm', '.ts', '.m2ts', '.mpg', '.mpeg'])
+  const videoFile = status.file_stats?.find((file) => {
+    const extension = file.path?.toLowerCase().match(/\.[^.\\/]+$/)?.[0]
+    return Boolean(extension && videoExtensions.has(extension) && Number.isInteger(file.id))
+  })
+  if (!videoFile || !videoFile.id || !videoFile.path) throw new Error('В раздаче не найден подходящий видеофайл.')
+
+  const streamUrl = new URL('/stream/' + encodeURIComponent(title), torrServerUrl)
+  streamUrl.searchParams.set('link', magnet)
+  streamUrl.searchParams.set('index', String(videoFile.id))
+  streamUrl.searchParams.set('play', '')
+  const commandResult = mpv.command('loadfile', streamUrl.toString(), 'replace')
+  if (commandResult < 0) throw new Error('mpv не смог открыть поток (код ' + commandResult + ').')
+  return { title, fileName: videoFile.path }
+})
+
+ipcMain.handle('player:stop', () => {
+  if (mpv?.getBackendInfo().initialized) mpv.command('stop')
+})
+
 ipcMain.handle('jacred:search', (_event, query: unknown) => {
   if (typeof query !== 'string') {
     throw new TypeError('Поисковый запрос должен быть строкой.')
@@ -67,6 +117,7 @@ let firstFrameLogged = false
 let torrServer: ChildProcess | null = null
 
 const torrServerUrl = 'http://127.0.0.1:8090'
+let torrServerStartup: Promise<void> | null = null
 
 async function startTorrServer() {
   const executableName = 'TorrServer-windows-amd64.exe'
@@ -139,6 +190,7 @@ function initializeMpv() {
       height: 720,
       onEvent: (event) => {
         console.log('[mpv event]', event)
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('player:event', event)
       },
       onFrame: (frame) => {
         if (!firstFrameLogged) {
@@ -256,7 +308,8 @@ app.whenReady().then(() => {
   loadJacRedSettings()
   initializeMpv()
   createWindow()
-  void startTorrServer().catch((error: unknown) => {
+  torrServerStartup = startTorrServer()
+  void torrServerStartup.catch((error: unknown) => {
     console.error('[TorrServer] Startup failed:', error)
   })
 
