@@ -12,7 +12,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: #14161d; }
 button, input, select { font: inherit; }
-.app-shell { position: relative; isolation: isolate; width: 100%; height: 100vh; min-height: 600px; display: flex; flex-direction: column; padding: 0 3%; overflow: hidden; background: transparent; }\n.app-shell::before { position: fixed; z-index: -1; inset: -20%; content: ''; pointer-events: none; background: radial-gradient(ellipse at 16% 18%, rgba(185, 119, 65, .24), transparent 36%), radial-gradient(ellipse at 82% 24%, rgba(76, 91, 119, .22), transparent 39%), radial-gradient(ellipse at 58% 88%, rgba(113, 74, 102, .18), transparent 42%), linear-gradient(135deg, rgba(20, 22, 29, .76), rgba(13, 15, 20, .84)); filter: blur(34px); }
+.app-shell { position: relative; isolation: isolate; width: 100%; height: 100vh; min-height: 600px; display: flex; flex-direction: column; padding: 0 3%; overflow: hidden; background: #14161d; }
+.app-shell::before { position: fixed; z-index: -1; inset: -20%; content: ''; pointer-events: none; background: radial-gradient(ellipse at 16% 18%, rgba(185, 119, 65, .24), transparent 36%), radial-gradient(ellipse at 82% 24%, rgba(76, 91, 119, .22), transparent 39%), radial-gradient(ellipse at 58% 88%, rgba(113, 74, 102, .18), transparent 42%), linear-gradient(135deg, rgba(20, 22, 29, .76), rgba(13, 15, 20, .84)); filter: blur(34px); }
 .topbar { height: 82px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,.07); }
 .brand { color: #f5f1eb; font: 800 27px 'Segoe UI Variable Display', 'Segoe UI', sans-serif; letter-spacing: -1.8px; text-decoration: none; }
 .brand span { color: #d69a57; }
