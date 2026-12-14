@@ -1,0 +1,17 @@
+.torrent-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; min-width: 0; }
+.lazy-sentinel { width: 100%; height: 1px; }
+.torrent-card { display: flex; min-width: 0; min-height: 178px; flex-direction: column; padding: 16px; border: 1px solid rgba(255,255,255,.085); border-radius: 13px; background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.torrent-card:hover { transform: translateY(-2px); border-color: rgba(214,154,87,.42); background: linear-gradient(145deg, rgba(214,154,87,.09), rgba(255,255,255,.025)); }
+.torrent-card h3 { display: -webkit-box; overflow: hidden; margin: 0 0 12px; color: #eeece9; font-size: 13px; font-weight: 600; line-height: 1.5; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.torrent-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.torrent-badge { max-width: 100%; padding: 4px 7px; border: 1px solid rgba(255,255,255,.09); border-radius: 5px; color: #aaa6a0; background: rgba(255,255,255,.045); font-size: 10px; overflow-wrap: anywhere; }
+.torrent-badge.quality { border-color: rgba(131,183,140,.25); color: #91c59a; background: rgba(131,183,140,.08); }
+.torrent-badge.voice { border-color: rgba(214,154,87,.2); color: #d8aa78; background: rgba(214,154,87,.06); }
+.torrent-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.torrent-size { color: #aaa6a0; font-size: 11px; }
+.torrent-stats { display: flex; flex: 0 0 auto; gap: 12px; color: #85838b; font-size: 11px; font-variant-numeric: tabular-nums; }
+.torrent-stats .seeders { color: #83b78c; }
+.torrent-sources { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); color: #77747c; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.empty-results { padding: 22px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; color: #929197; font-size: 13px; text-align: center; }
+.video-canvas { display: block; width: 100%; height: auto; max-height: 70vh; margin-top: 30px; border-radius: 12px; background: #000; object-fit: contain; }
+.video-canvas[hidden] { display: none; }
