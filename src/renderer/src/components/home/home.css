@@ -60,10 +60,10 @@ button { color: inherit; }
 .movie-row__viewport { margin: 0 -4.2vw; padding: 0 4.2vw 18px; overflow: visible; }
 .movie-row__rail { display: flex; gap: 9px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-behavior: smooth; padding: 24px 24px 24px; margin: -24px; scroll-padding-inline: 24px; }
 .movie-row__rail::-webkit-scrollbar { display: none; }
-.movie-card { position: relative; flex: 0 0 180px; width: 180px; min-width: 180px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .25s ease, box-shadow .25s ease; transition-delay: 0s; }
-.movie-card[data-hover-origin="left"]:hover, .movie-card[data-hover-origin="left"]:focus-visible { transform-origin: left center; }
-.movie-card[data-hover-origin="right"]:hover, .movie-card[data-hover-origin="right"]:focus-visible { transform-origin: right center; }
-.movie-card[data-hover-origin="center"]:hover, .movie-card[data-hover-origin="center"]:focus-visible { transform-origin: center center; }
+.movie-card { position: relative; flex: 0 0 180px; width: 180px; min-width: 180px; aspect-ratio: 2 / 3; border: 0; border-radius: 8px; padding: 0; overflow: hidden; background: #252525; text-align: left; cursor: pointer; transform: scale(1); transform-origin: center center; transition: transform .2s ease-out, box-shadow .2s ease-out; transition-delay: 0s; }
+.movie-card[data-hover-origin="left"] { transform-origin: left center; }
+.movie-card[data-hover-origin="right"] { transform-origin: right center; }
+.movie-card[data-hover-origin="center"] { transform-origin: center center; }
 .movie-card:hover, .movie-card:focus-visible { z-index: 5; transform: scale(1.06); box-shadow: 0 12px 30px rgba(0,0,0,.5); transition-delay: .3s; outline: none; }
 .movie-card:focus-visible { transition-delay: 0s; }
 .movie-card__visual, .movie-card__visual img { position: absolute; inset: 0; width: 100%; height: 100%; }
