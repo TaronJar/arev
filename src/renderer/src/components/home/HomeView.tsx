@@ -2,10 +2,6 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { TmdbDetails, TmdbHomeData, TmdbMedia, TmdbHomeRow } from '../../../../shared/tmdb'
 
-interface HomeViewProps {
-  onOpenSettings: () => void
-}
-
 const IMAGE_MIRRORS = [
   'https://imagetmdb.com/t/p/w500',
   'https://nl.imagetmdb.com/t/p/w500',
@@ -201,7 +197,7 @@ function DetailView({
   )
 }
 
-export function HomeView({ onOpenSettings }: HomeViewProps) {
+export function HomeView() {
   const [home, setHome] = useState<TmdbHomeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
