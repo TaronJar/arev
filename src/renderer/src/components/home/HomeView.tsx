@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { RefreshCw, Settings2 } from 'lucide-react'
-import type { TmdbHomeData, TmdbMedia, TmdbHomeRow } from '../../../../shared/tmdb'
+import { ArrowLeft, RefreshCw, Settings2 } from 'lucide-react'
+import type { TmdbDetails, TmdbHomeData, TmdbMedia, TmdbHomeRow } from '../../../../shared/tmdb'
 
 interface HomeViewProps {
   onOpenSettings: () => void
@@ -11,6 +11,13 @@ const IMAGE_MIRRORS = [
   'https://nl.imagetmdb.com/t/p/w500',
   'https://pl.imagetmdb.com/t/p/w500'
 ]
+const BACKDROP_MIRRORS = [
+  'https://imagetmdb.com/t/p/w1280',
+  'https://nl.imagetmdb.com/t/p/w1280',
+  'https://pl.imagetmdb.com/t/p/w1280'
+]
+
+type MediaType = 'movie' | 'tv'
 
 function mediaTitle(media: TmdbMedia): string {
   return media.title || media.name || 'Без названия'
@@ -58,7 +65,7 @@ function Poster({ media }: { media: TmdbMedia }) {
   )
 }
 
-function MediaRow({ row }: { row: TmdbHomeRow }) {
+function MediaRow({ row, onSelect }: { row: TmdbHomeRow; onSelect: (media: TmdbMedia, type: MediaType) => void }) {
   return (
     <section className="tmdb-row" aria-label={row.title}>
       <div className="tmdb-row-heading">
@@ -66,15 +73,24 @@ function MediaRow({ row }: { row: TmdbHomeRow }) {
         <span>{row.items.length}</span>
       </div>
       <div className="tmdb-row-scroller">
-        {row.items.map((media) => (
-          <article className="tmdb-card" key={`${row.id}-${media.id}`}>
-            <Poster media={media} />
-            <div className="tmdb-card-copy">
-              <h3 title={mediaTitle(media)}>{mediaTitle(media)}</h3>
-              <span>{mediaYear(media)}</span>
-            </div>
-          </article>
-        ))}
+        {row.items.map((media) => {
+          const mediaType: MediaType = row.id === 'tv' ? 'tv' : row.id === 'movies' ? 'movie' : media.media_type === 'tv' ? 'tv' : 'movie'
+          return (
+            <button
+              className="tmdb-card"
+              key={`${row.id}-${media.id}`}
+              type="button"
+              onClick={() => onSelect(media, mediaType)}
+              aria-label={`Подробнее: ${mediaTitle(media)}`}
+            >
+              <Poster media={media} />
+              <div className="tmdb-card-copy">
+                <h3 title={mediaTitle(media)}>{mediaTitle(media)}</h3>
+                <span>{mediaYear(media)}</span>
+              </div>
+            </button>
+          )
+        })}
       </div>
     </section>
   )
@@ -95,10 +111,88 @@ function LoadingRows() {
   )
 }
 
+function DetailView({
+  media,
+  details,
+  loading,
+  error,
+  onBack
+}: {
+  media: TmdbMedia
+  details: TmdbDetails | null
+  loading: boolean
+  error: string
+  onBack: () => void
+}) {
+  const [backdropIndex, setBackdropIndex] = useState(0)
+  const backdropPath = details?.backdrop_path || media.backdrop_path
+  const backdropUrl = backdropPath
+    ? `${BACKDROP_MIRRORS[backdropIndex]}${backdropPath.startsWith('/') ? backdropPath : `/${backdropPath}`}`
+    : ''
+
+  useEffect(() => setBackdropIndex(0), [backdropPath])
+
+  const title = details ? mediaTitle(details) : mediaTitle(media)
+  const date = details?.release_date || details?.first_air_date || media.release_date || media.first_air_date
+  const runtime = details?.runtime || details?.episode_run_time?.[0]
+  const meta = [
+    date?.slice(0, 4),
+    runtime ? `${runtime} мин.` : '',
+    details?.number_of_seasons ? `${details.number_of_seasons} сез.` : '',
+    details?.genres?.map((genre) => genre.name).join(' · ')
+  ].filter(Boolean)
+
+  return (
+    <section className="tmdb-detail">
+      <div className="tmdb-detail-backdrop">
+        {backdropUrl && (
+          <img
+            src={backdropUrl}
+            alt=""
+            onError={() => setBackdropIndex((index) => index < BACKDROP_MIRRORS.length - 1 ? index + 1 : index)}
+          />
+        )}
+      </div>
+      <div className="tmdb-detail-content">
+        <button className="tmdb-back-button" type="button" onClick={onBack}>
+          <ArrowLeft size={17} /> Назад к каталогу
+        </button>
+        <div className="tmdb-detail-main">
+          <div className="tmdb-detail-poster"><Poster media={media} /></div>
+          <div className="tmdb-detail-copy">
+            <span className="tmdb-detail-kicker">AREV · {media.media_type === 'tv' ? 'СЕРИАЛ' : 'ФИЛЬМ'}</span>
+            <h1>{title}</h1>
+            {details?.tagline && <p className="tmdb-detail-tagline">{details.tagline}</p>}
+            <div className="tmdb-detail-meta">
+              {typeof (details?.vote_average ?? media.vote_average) === 'number' && (details?.vote_average ?? media.vote_average)! > 0 && (
+                <span className="tmdb-detail-rating">★ {(details?.vote_average ?? media.vote_average)!.toFixed(1)}</span>
+              )}
+              {meta.map((item) => <span key={item}>{item}</span>)}
+            </div>
+            <h2>Описание</h2>
+            {loading ? (
+              <p className="tmdb-detail-muted">Загружаем информацию…</p>
+            ) : error ? (
+              <p className="tmdb-detail-error">{error}</p>
+            ) : (
+              <p className="tmdb-detail-overview">{details?.overview || media.overview || 'Описание пока недоступно.'}</p>
+            )}
+            {details?.status && <p className="tmdb-detail-status">Статус: {details.status}</p>}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function HomeView({ onOpenSettings }: HomeViewProps) {
   const [home, setHome] = useState<TmdbHomeData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [selected, setSelected] = useState<{ media: TmdbMedia; type: MediaType } | null>(null)
+  const [details, setDetails] = useState<TmdbDetails | null>(null)
+  const [detailsLoading, setDetailsLoading] = useState(false)
+  const [detailsError, setDetailsError] = useState('')
 
   async function loadHome(forceRefresh = false) {
     setLoading(true)
@@ -113,6 +207,27 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
     }
   }
 
+  async function openDetails(media: TmdbMedia, type: MediaType) {
+    setSelected({ media, type })
+    setDetails(null)
+    setDetailsError('')
+    setDetailsLoading(true)
+    try {
+      const data = await window.arev.getTmdbDetails(media.id, type)
+      setDetails(data)
+    } catch (cause) {
+      setDetailsError(cause instanceof Error ? cause.message : 'Не удалось загрузить информацию.')
+    } finally {
+      setDetailsLoading(false)
+    }
+  }
+
+  function closeDetails() {
+    setSelected(null)
+    setDetails(null)
+    setDetailsError('')
+  }
+
   useEffect(() => {
     void loadHome()
   }, [])
@@ -120,7 +235,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
   return (
     <section className="home-screen">
       <header className="home-topbar">
-        <a className="home-brand" href="#" aria-label="АРЕВ, главная">AREV<span>.</span></a>
+        <a className="home-brand" href="#" aria-label="АРЕВ, главная" onClick={(event) => { event.preventDefault(); closeDetails() }}>AREV<span>.</span></a>
         <div className="home-topbar-actions">
           <button
             className="home-settings"
@@ -128,7 +243,7 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
             onClick={() => void loadHome(true)}
             aria-label="Обновить каталог"
             title="Обновить каталог"
-            disabled={loading}
+            disabled={loading || Boolean(selected)}
           >
             <RefreshCw size={17} className={loading ? 'is-spinning' : ''} />
           </button>
@@ -144,19 +259,31 @@ export function HomeView({ onOpenSettings }: HomeViewProps) {
         </div>
       </header>
       <main className="home-canvas" aria-label="Главная страница Arev">
-        {loading && !home && <LoadingRows />}
-        {error && (
-          <div className="tmdb-error" role="alert">
-            <p>{error}</p>
-            <button type="button" onClick={() => void loadHome(true)}>Попробовать снова</button>
-          </div>
+        {selected ? (
+          <DetailView
+            media={selected.media}
+            details={details}
+            loading={detailsLoading}
+            error={detailsError}
+            onBack={closeDetails}
+          />
+        ) : (
+          <>
+            {loading && !home && <LoadingRows />}
+            {error && (
+              <div className="tmdb-error" role="alert">
+                <p>{error}</p>
+                <button type="button" onClick={() => void loadHome(true)}>Попробовать снова</button>
+              </div>
+            )}
+            {home && (
+              <div className="tmdb-home-rows">
+                {home.rows.map((row) => <MediaRow row={row} key={row.id} onSelect={openDetails} />)}
+              </div>
+            )}
+            {loading && home && <span className="tmdb-refresh-indicator">Обновляем каталог…</span>}
+          </>
         )}
-        {home && (
-          <div className="tmdb-home-rows">
-            {home.rows.map((row) => <MediaRow row={row} key={row.id} />)}
-          </div>
-        )}
-        {loading && home && <span className="tmdb-refresh-indicator">Обновляем каталог…</span>}
       </main>
     </section>
   )
