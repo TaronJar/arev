@@ -15,14 +15,13 @@ export function getFilterOptions(results: TorrentResult[]): FilterOptions {
 }
 
 export function filterTorrents(results: TorrentResult[], filters: FilterState): TorrentResult[] {
-  const minimum = Math.max(0, Number(filters.minimumSeeders) || 0)
   return results.filter((item) => {
     if (filters.qualities.length && !filters.qualities.includes(item.metadata.quality || 0)) return false
     if (filters.voices.length && !filters.voices.some((voice) => item.metadata.voices.includes(voice))) return false
     if (filters.videoTypes.length && !filters.videoTypes.includes(item.metadata.videoType || '')) return false
     if (filters.contentTypes.length && !filters.contentTypes.some((type) => item.metadata.contentTypes.includes(type))) return false
     if (filters.trackers.length && !filters.trackers.some((tracker) => item.tracker.split(',').map((value) => value.trim()).includes(tracker))) return false
-    return item.seeders >= minimum
+    return true
   }).sort((a, b) => {
     if (filters.sortMode === 'size') return b.size - a.size
     if (filters.sortMode === 'quality') return (b.metadata.quality || 0) - (a.metadata.quality || 0)
