@@ -48,7 +48,7 @@ let torrServer: ChildProcess | null = null
 const torrServerUrl = 'http://127.0.0.1:8090'
 let torrServerStartup: Promise<void> | null = null
 
-ipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
+ipcMain.handle('window:minimize', () => mainWindow?.minimize())\nipcMain.handle('window:toggle-maximize', () => {\n  if (!mainWindow || mainWindow.isDestroyed()) return false\n  if (mainWindow.isMaximized()) mainWindow.unmaximize()\n  else mainWindow.maximize()\n  return mainWindow.isMaximized()\n})\nipcMain.handle('window:close', () => mainWindow?.close())\n\nipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
 
 ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
   jacRedBaseUrl = normalizeJacRedUrl(value)
