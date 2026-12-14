@@ -206,3 +206,24 @@ body { color: var(--text-primary); background: #e9edf3; }
 @media (max-width: 640px) {
   .media-info-panel { border-bottom-color: rgba(255,255,255,.62); }
 }
+
+/* Shared shadcn primitives */
+[data-radix-select-content] {
+  border: 1px solid rgba(255,255,255,.78) !important;
+  border-radius: 13px !important;
+  color: var(--text-primary) !important;
+  background: rgba(246,249,253,.94) !important;
+  box-shadow: 0 16px 42px rgba(45,61,86,.16) !important;
+  backdrop-filter: blur(28px) saturate(150%);
+}
+[data-radix-select-content] [role="option"] { color: var(--text-secondary); }
+[data-radix-select-content] [role="option"]:focus,
+[data-radix-select-content] [role="option"][data-highlighted] {
+  color: var(--text-primary);
+  background: rgba(255,255,255,.76);
+}
+[data-radix-select-content] svg { color: var(--accent); }
+button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
+  outline: 2px solid rgba(216,74,85,.42);
+  outline-offset: 2px;
+}
