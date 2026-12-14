@@ -137,7 +137,7 @@ function SkeletonRow({ title }: { title: string }) {
     <section className="movie-row movie-row--skeleton">
       <div className="movie-row__heading"><h2>{title}</h2></div>
       <div className="skeleton-rail">
-        {Array.from({ length: 6 }, (_, index) => <span className="skeleton-card" key={index} />)}
+        {Array.from({ length: 5 }, (_, index) => <span className="skeleton-card" key={index} />)}
       </div>
     </section>
   )
@@ -247,7 +247,7 @@ export default function HomeView() {
           shownInEarlierShelves.add(`${mediaType}:${item.id}`)
         })
 
-        return { ...shelf, items }
+        return { ...shelf, items: items.slice(0, 10) }
       })
       .filter((shelf) => shelf.items.length > 0)
   }, [shelves, search, heroSlideKeys])
@@ -310,7 +310,7 @@ export default function HomeView() {
           <>
             <div className="hero hero--loading"><div className="hero__loading-glow" /></div>
             <div className="home-content">
-              {['В тренде', 'Популярное', 'Высокий рейтинг', 'Фантастика'].map((title) => <SkeletonRow key={title} title={title} />)}
+              {['В тренде', 'Популярные фильмы', 'Популярные сериалы'].map((title) => <SkeletonRow key={title} title={title} />)}
             </div>
           </>
         ) : error && !data ? (
