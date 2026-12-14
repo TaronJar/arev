@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, sharedTexture } from 'electron'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Mpv from 'electron-libmpv'
 import { searchJacRed } from './jacred'
@@ -218,17 +218,28 @@ async function startTorrServer() {
   const executablePath = app.isPackaged
     ? join(process.resourcesPath, 'torrserver', executableName)
     : join(app.getAppPath(), 'resources', 'torrserver', executableName)
+  const ffmpegBinPath = app.isPackaged
+    ? join(process.resourcesPath, 'ffmpeg', 'bin')
+    : join(app.getAppPath(), 'resources', 'ffmpeg', 'bin')
   const dataPath = join(app.getPath('userData'), 'torrserver')
 
   mkdirSync(dataPath, { recursive: true })
 
+  const processPath = process.env.PATH || ''
+  const torrServerEnv = {
+    ...process.env,
+    PATH: ffmpegBinPath + delimiter + processPath
+  }
+
   console.log('[TorrServer] Starting:', executablePath)
+  console.log('[TorrServer] FFmpeg tools directory:', ffmpegBinPath)
   torrServer = spawn(executablePath, [
     '--ip', '127.0.0.1',
     '--port', '8090',
     '--path', dataPath
   ], {
     cwd: dataPath,
+    env: torrServerEnv,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe']
   })
