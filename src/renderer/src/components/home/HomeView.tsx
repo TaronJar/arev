@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { WheelEvent } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,7 +9,7 @@ import {
   Search,
   X
 } from 'lucide-react'
-import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../shared/tmdb'
+import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
 import './home.css'
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/'
@@ -67,7 +68,7 @@ function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedi
     railRef.current.scrollBy({ left: direction * railRef.current.clientWidth * 0.82, behavior: 'smooth' })
   }
 
-  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
     if (!event.shiftKey || !railRef.current) return
     event.preventDefault()
     railRef.current.scrollLeft += event.deltaY || event.deltaX
