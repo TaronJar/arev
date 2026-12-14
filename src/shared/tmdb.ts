@@ -1,6 +1,6 @@
 export interface TmdbMedia {
   id: number
-  media_type?: 'movie' | 'tv'
+  media_type?: 'movie' | 'tv' | 'person'
   title?: string
   name?: string
   overview?: string
