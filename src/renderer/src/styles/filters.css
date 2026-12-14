@@ -84,3 +84,62 @@
   .filter-tiles { grid-template-columns: 1fr; }
   .filter-drawer-footer { padding: 13px 15px; }
 }
+
+
+/* Unified vertical filter list: options are connected rows, not scattered chips */
+.filter-tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+}
+.filter-tile {
+  min-width: 0;
+  padding: 17px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.075);
+}
+.filter-tile:last-child {
+  box-shadow: none;
+}
+.filter-chips {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(0,0,0,.13);
+}
+.filter-chip {
+  width: 100%;
+  max-width: none;
+  min-height: 36px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 0;
+  color: #aaa6a0;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,.055);
+}
+.filter-chip:last-child {
+  box-shadow: none;
+}
+.filter-chip:hover {
+  color: #eeeae4;
+  background: rgba(255,255,255,.045);
+}
+.filter-chip.is-active {
+  color: #f1c18c;
+  background: rgba(214,154,87,.15);
+  box-shadow: inset 3px 0 0 #d69a57, inset 0 -1px 0 rgba(255,255,255,.055);
+}
+.filter-chip:last-child.is-active {
+  box-shadow: inset 3px 0 0 #d69a57;
+}
