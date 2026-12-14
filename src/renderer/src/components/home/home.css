@@ -61,8 +61,8 @@ button { color: inherit; }
 .hero-button--muted { color: #fff; border: 1px solid rgba(255,255,255,.2); background: rgba(20,20,20,.55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .hero-button--muted:hover { background: rgba(20,20,20,.72); }
 .home-content { position: relative; z-index: 2; margin-top: -25px; padding: 0 0 54px; }
-.movie-row { position: relative; margin: 0 0 28px; padding: 0; }
-.movie-row__heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; padding-left: 48px; }
+.movie-row { position: relative; margin: 0 0 44px; padding: 0; }
+.movie-row__heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-left: 48px; }
 .movie-row__heading h2 { margin: 0; color: #e5e5e5; font-size: 19px; font-weight: 700; letter-spacing: -.25px; }
 .movie-row__arrows { display: flex; gap: 6px; opacity: 0; transition: opacity .2s; }
 .movie-row:hover .movie-row__arrows { opacity: 1; }
@@ -78,7 +78,7 @@ button { color: inherit; }
 }
 .movie-row__rail {
   display: flex;
-  gap: 9px;
+  gap: 12px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -107,7 +107,7 @@ button { color: inherit; }
 .movie-card__year { color: #d0d0d0; font-size: 10px; }
 .hero--loading { overflow: hidden; background: #202020; }
 .hero__loading-glow { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.035) 42%, transparent 60%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
-.skeleton-rail { display: flex; gap: 9px; overflow: hidden; padding: 0 0 0 48px; }
+.skeleton-rail { display: flex; gap: 12px; overflow: hidden; padding: 0 0 0 48px; }
 .skeleton-card { flex: 0 0 180px; min-width: 180px; aspect-ratio: 2 / 3; border-radius: 8px; background: linear-gradient(100deg, #222 20%, #303030 38%, #222 56%); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
 @keyframes shimmer { to { background-position-x: -200%; } }
 .home-error, .empty-search { padding: 120px 5vw; color: #ddd; }
