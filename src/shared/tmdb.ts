@@ -11,6 +11,22 @@ export interface TmdbMedia {
   vote_average?: number
 }
 
+export interface TmdbGenre {
+  id: number
+  name: string
+}
+
+export interface TmdbDetails extends TmdbMedia {
+  tagline?: string
+  genres?: TmdbGenre[]
+  runtime?: number | null
+  episode_run_time?: number[]
+  number_of_seasons?: number
+  number_of_episodes?: number
+  status?: string
+  original_language?: string
+}
+
 export interface TmdbHomeRow {
   id: 'trending' | 'movies' | 'tv'
   title: string
