@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
@@ -204,13 +204,22 @@ export default function HomeView() {
     setPreviousHeroIndex(null)
   }, [data])
 
+  const heroTransitionTimeout = useRef<number | null>(null)
+  const changeHero = useCallback((nextIndex: number) => {
+    if (!heroSlides.length || nextIndex === activeHeroIndex) return
+    setPreviousHeroIndex(activeHeroIndex)
+    setHeroIndex(nextIndex)
+    if (heroTransitionTimeout.current !== null) window.clearTimeout(heroTransitionTimeout.current)
+    heroTransitionTimeout.current = window.setTimeout(() => setPreviousHeroIndex(null), 520)
+  }, [activeHeroIndex, heroSlides.length])
+
   useEffect(() => {
     if (heroSlides.length < 2 || heroHovered || selected || searchFocused || search.trim()) return
     const interval = window.setInterval(() => {
-      setHeroIndex((current) => (current + 1) % heroSlides.length)
+      changeHero((activeHeroIndex + 1) % heroSlides.length)
     }, 8000)
     return () => window.clearInterval(interval)
-  }, [heroSlides.length, heroHovered, selected, searchFocused, search, activeHeroIndex])
+  }, [heroSlides.length, heroHovered, selected, searchFocused, search, activeHeroIndex, changeHero])
 
   useEffect(() => {
     if (!hero) return
@@ -219,19 +228,6 @@ export default function HomeView() {
     const preload = new Image()
     preload.src = backdropUrl(next.backdrop_path)
   }, [heroSlides, activeHeroIndex, hero])
-
-  const previousHeroRef = useRef<number | null>(null)
-  useEffect(() => {
-    if (!heroSlides.length) return
-    const previous = previousHeroRef.current
-    if (previous !== null && previous !== activeHeroIndex) {
-      setPreviousHeroIndex(previous)
-      const timeout = window.setTimeout(() => setPreviousHeroIndex(null), 520)
-      previousHeroRef.current = activeHeroIndex
-      return () => window.clearTimeout(timeout)
-    }
-    previousHeroRef.current = activeHeroIndex
-  }, [activeHeroIndex, heroSlides.length])
 
   const visibleShelves = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ru')
@@ -357,10 +353,10 @@ export default function HomeView() {
               </div>
               {heroSlides.length > 1 && (
                 <>
-                  <button className="hero__arrow hero__arrow--left" aria-label="Предыдущий слайд" onClick={() => setHeroIndex((current) => (current - 1 + heroSlides.length) % heroSlides.length)}>
+                  <button className="hero__arrow hero__arrow--left" aria-label="Предыдущий слайд" onClick={() => changeHero((activeHeroIndex - 1 + heroSlides.length) % heroSlides.length)}>
                     <HeroChevronLeft size={23} />
                   </button>
-                  <button className="hero__arrow hero__arrow--right" aria-label="Следующий слайд" onClick={() => setHeroIndex((current) => (current + 1) % heroSlides.length)}>
+                  <button className="hero__arrow hero__arrow--right" aria-label="Следующий слайд" onClick={() => changeHero((activeHeroIndex + 1) % heroSlides.length)}>
                     <ChevronRight size={23} />
                   </button>
                   <div className="hero__indicators" aria-label="Слайды баннера">
@@ -370,7 +366,7 @@ export default function HomeView() {
                         className={`hero__indicator${index === activeHeroIndex ? ' hero__indicator--active' : ''}`}
                         aria-label={`Показать слайд ${index + 1}: ${mediaTitle(slide)}`}
                         aria-current={index === activeHeroIndex ? 'true' : undefined}
-                        onClick={() => setHeroIndex(index)}
+                        onClick={() => changeHero(index)}
                       >
                         {index === activeHeroIndex && <span className="hero__indicator-progress" />}
                       </button>
