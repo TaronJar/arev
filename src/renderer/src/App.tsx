@@ -14,7 +14,7 @@ import { PlayerView } from './components/player/PlayerView'
 import { Home, Search, Settings2 } from 'lucide-react'
 
 const ambientThemes = [
-  { id: 'neutral', label: 'Нейтральный', color: '#c9c8c2' },
+  { id: 'blue', label: 'Синий', color: '#527fbd' },
   { id: 'violet', label: 'Фиолетовый', color: '#9a79c4' },
   { id: 'emerald', label: 'Изумрудный', color: '#6f9d80' },
   { id: 'rose', label: 'Розовый', color: '#c98291' },
@@ -43,7 +43,7 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [ambientTheme, setAmbientTheme] = useState(() => {
     const saved = window.localStorage.getItem('arev-ambient-theme')
-    return ambientThemes.some((theme) => theme.id === saved) ? saved as typeof ambientThemes[number]['id'] : 'neutral'
+    return ambientThemes.some((theme) => theme.id === saved) ? saved as typeof ambientThemes[number]['id'] : 'blue'
   })
   const [jacRedUrl, setJacRedUrl] = useState('https://jac.red')
   const [settingsBusy, setSettingsBusy] = useState(false)
