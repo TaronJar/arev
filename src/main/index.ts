@@ -112,6 +112,52 @@ ipcMain.handle('player:stop', () => {
   if (mpv?.getBackendInfo().initialized) mpv.command('stop')
 })
 
+ipcMain.handle('player:toggle-pause', () => {
+  if (mpv?.getBackendInfo().initialized) mpv.command('cycle', 'pause')
+})
+
+ipcMain.handle('player:seek', (_event, value: unknown) => {
+  if (!mpv?.getBackendInfo().initialized) return
+  const seconds = Number(value)
+  if (!Number.isFinite(seconds) || seconds < 0) throw new TypeError('Некорректная позиция воспроизведения.')
+  mpv.command('seek', seconds, 'absolute+exact')
+})
+
+ipcMain.handle('player:set-volume', (_event, value: unknown) => {
+  if (!mpv?.getBackendInfo().initialized) return
+  const volume = Number(value)
+  if (!Number.isFinite(volume)) throw new TypeError('Некорректная громкость.')
+  mpv.property('volume', Math.max(0, Math.min(100, volume)))
+})
+
+ipcMain.handle('player:toggle-mute', () => {
+  if (mpv?.getBackendInfo().initialized) mpv.command('cycle', 'mute')
+})
+
+ipcMain.handle('player:set-speed', (_event, value: unknown) => {
+  if (!mpv?.getBackendInfo().initialized) return
+  const speed = Number(value)
+  if (!Number.isFinite(speed) || speed < 0.25 || speed > 4) throw new TypeError('Недопустимая скорость воспроизведения.')
+  mpv.property('speed', speed)
+})
+
+ipcMain.handle('player:toggle-fullscreen', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return { fullscreen: false }
+  mainWindow.setFullScreen(!mainWindow.isFullScreen())
+  return { fullscreen: mainWindow.isFullScreen() }
+})
+
+ipcMain.on('player:resize', (_event, widthValue: unknown, heightValue: unknown) => {
+  if (!mpv?.getBackendInfo().initialized) return
+  const width = Math.max(2, Math.min(7680, Math.round(Number(widthValue) || 2)))
+  const height = Math.max(2, Math.min(4320, Math.round(Number(heightValue) || 2)))
+  try {
+    mpv.resize(width, height)
+  } catch (error) {
+    console.error('[mpv] Failed to resize render surface:', error)
+  }
+})
+
 ipcMain.handle('jacred:search', (_event, query: unknown) => {
   if (typeof query !== 'string') {
     throw new TypeError('Поисковый запрос должен быть строкой.')
@@ -261,6 +307,18 @@ function initializeMpv() {
 
     console.log('[mpv] Initialization result:', result)
     console.log('[mpv] Backend information:', mpv.getBackendInfo())
+
+    if (result.ok) {
+      mpv.observeProperty('time-pos', 'double')
+      mpv.observeProperty('duration', 'double')
+      mpv.observeProperty('pause', 'flag')
+      mpv.observeProperty('volume', 'double')
+      mpv.observeProperty('mute', 'flag')
+      mpv.observeProperty('paused-for-cache', 'flag')
+      mpv.observeProperty('cache-buffering-state', 'int64')
+      mpv.observeProperty('video-params/w', 'int64')
+      mpv.observeProperty('video-params/h', 'int64')
+    }
 
     if (!result.ok) {
       console.error('[mpv] Initialization failed:', result.error)
