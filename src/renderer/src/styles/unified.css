@@ -300,167 +300,29 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
 }
 
 
-/* Borderless ambient glass: surfaces blend into one continuous canvas */
-.topbar,
-.home-topbar,
-.lampa-head,
-.lampa-sidebar,
-.media-info-panel,
-.media-artwork,
-.torrent-card,
-.filters-panel,
-.filter-drawer,
-.filter-tiles,
-.filter-chips,
-.filter-category-list,
-[role="dialog"],
-[data-radix-select-content],
-.search-input-wrap,
-.catalog-sort-control,
-.filter-trigger,
-.tmdb-poster,
-.tmdb-back-button,
-.home-settings {
-  border-color: transparent !important;
-}
-.topbar,
-.home-topbar,
-.lampa-head,
-.lampa-sidebar,
-.media-info-panel {
-  border: 0 !important;
-  background: rgba(255,255,255,.10);
-  box-shadow: none;
-}
-.lampa-sidebar { background: rgba(255,255,255,.08); }
-.lampa-head { background: rgba(255,255,255,.08); }
-.media-info-panel { background: transparent; }
-.torrent-card,
-.filters-panel,
-.filter-drawer,
-.filter-tiles,
-.filter-chips,
-.filter-category-list,
-[role="dialog"],
-[data-radix-select-content] {
-  border: 0 !important;
-}
-.tmdb-poster,
-.media-artwork {
-  border: 0 !important;
-}
-
-
-/* One continuous glass palette: no independent white/grey panel fills */
-:root {
-  --arev-glass-surface: rgba(255,255,255,.12);
-  --arev-glass-surface-hover: rgba(255,255,255,.18);
-  --arev-glass-shadow: 0 10px 30px rgba(35,35,35,.045);
-}
-.lampa-shell,
-.lampa-main,
-.lampa-content,
-.home-screen,
-.home-canvas,
-.tmdb-detail {
-  background: transparent !important;
-}
-.lampa-sidebar,
-.lampa-head,
-.topbar,
-.home-topbar,
-.media-info-panel,
-.filters-panel,
-.filter-drawer,
-.filter-tiles,
-.filter-chips,
-.filter-category-list,
-.torrent-card,
-[role="dialog"],
-[data-radix-select-content] {
-  background: var(--arev-glass-surface) !important;
-  box-shadow: none !important;
-  border: 0 !important;
-}
-.lampa-sidebar,
-.lampa-head,
-.topbar,
-.home-topbar,
-.media-info-panel {
-  backdrop-filter: blur(30px) saturate(135%);
-  -webkit-backdrop-filter: blur(30px) saturate(135%);
-}
-.lampa-nav-item.active,
-.lampa-nav-item:hover:not(.is-muted),
-.home-settings,
-.tmdb-back-button,
-.search-input-wrap,
-.catalog-sort-control,
-.filter-trigger,
-.filter-reset-button,
-.filter-drawer-close,
-.filter-chip:hover,
-.filter-category-row:hover {
-  border-color: transparent !important;
-  background: var(--arev-glass-surface-hover) !important;
-  box-shadow: none !important;
-}
-.torrent-card:hover {
-  border-color: transparent !important;
-  background: var(--arev-glass-surface-hover) !important;
-  box-shadow: none !important;
-}
-
-
-/* Strict single-color ambient background */
+/* Lampa-style layering: one app background, glass only on interface surfaces. */
 .app-shell {
-  --ambient-base: #e8e8e6 !important;
-  --ambient-glow-a: #e8e8e6 !important;
-  --ambient-glow-b: #e8e8e6 !important;
-  --ambient-glow-c: #e8e8e6 !important;
-}
-.app-shell[data-ambient] {
-  --ambient-glow-a: var(--ambient-base) !important;
-  --ambient-glow-b: var(--ambient-base) !important;
-  --ambient-glow-c: var(--ambient-base) !important;
-}
-.app-shell::before {
-  background: var(--ambient-base) !important;
-  filter: none !important;
-  opacity: 1 !important;
-}
-.app-shell[data-ambient="violet"] { --ambient-base: #e9e2ef !important; }
-.app-shell[data-ambient="emerald"] { --ambient-base: #e5eee8 !important; }
-.app-shell[data-ambient="rose"] { --ambient-base: #f0e5e8 !important; }
-.app-shell[data-ambient="amber"] { --ambient-base: #efe9df !important; }
-.app-shell[data-ambient="crimson"] { --ambient-base: #eee4e3 !important; }
-
-
-/* Home collections must reveal the exact same app background */
-.app-shell,
-.lampa-shell,
-.lampa-main,
-.lampa-content,
-.lampa-content > .home-screen,
-.home-screen,
-.home-canvas,
-.tmdb-home-rows,
-.tmdb-row {
   background: transparent !important;
-  background-color: transparent !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-
-/* The selected ambient color belongs to the app root, not a pseudo-element */
-.app-shell {
-  background: var(--ambient-base, #e8e8e6) !important;
 }
 .app-shell::before {
   content: none !important;
   display: none !important;
 }
+
+.arev-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--ambient-base, #e8e8e6);
+}
+
+.lampa-shell,
+.player-mode > :not(.arev-background) {
+  position: relative;
+  z-index: 1;
+}
+
 .lampa-shell,
 .lampa-main,
 .lampa-content,
@@ -469,10 +331,40 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
 .tmdb-home-rows,
 .tmdb-row,
 .tmdb-row-scroller {
-  background: none !important;
+  background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+}
+
+.lampa-sidebar,
+.lampa-head,
+.home-topbar,
+.topbar,
+.media-info-panel {
+  border: 0 !important;
+  background: rgba(255,255,255,.10) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
+}
+
+.lampa-nav-item.active,
+.lampa-nav-item:hover:not(.is-muted),
+.home-settings,
+.tmdb-back-button {
+  border-color: transparent !important;
+  background: rgba(255,255,255,.18) !important;
+  box-shadow: none !important;
+}
+
+.torrent-card,
+.filters-panel,
+.filter-drawer,
+.filter-tiles,
+.filter-chips,
+.filter-category-list,
+[role="dialog"],
+[data-radix-select-content] {
+  border-color: transparent !important;
 }
