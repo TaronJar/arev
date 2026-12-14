@@ -38,3 +38,8 @@ export interface TmdbHomeData {
   rows: TmdbHomeRow[]
   updatedAt: number
 }
+
+
+export interface TmdbSimilarResponse {
+  results?: TmdbMedia[]
+}
