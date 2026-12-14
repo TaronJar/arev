@@ -13,7 +13,7 @@ export interface PlayerStatsSnapshot {
 declare global {
   interface Window {
     arev: {
-      platform: string
+      platform: string\n      minimizeWindow: () => Promise<void>\n      toggleMaximizeWindow: () => Promise<boolean>\n      closeWindow: () => Promise<void>
       getTmdbHome: (forceRefresh?: boolean) => Promise<TmdbHomeData>
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
       searchTorrents: (query: string) => Promise<TorrentResult[]>
