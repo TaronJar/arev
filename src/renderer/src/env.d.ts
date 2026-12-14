@@ -16,7 +16,7 @@ declare global {
       platform: string
       minimizeWindow: () => Promise<void>
       toggleMaximizeWindow: () => Promise<boolean>
-      closeWindow: () => Promise<void>\n      minimizeWindow: () => Promise<void>\n      toggleMaximizeWindow: () => Promise<boolean>\n      closeWindow: () => Promise<void>
+      closeWindow: () => Promise<void>
       getTmdbHome: (forceRefresh?: boolean) => Promise<TmdbHomeData>
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
       searchTorrents: (query: string) => Promise<TorrentResult[]>
