@@ -26,6 +26,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [searched, setSearched] = useState(false)
   const [filters, setFilters] = useState<FilterState>(initialFilters)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -51,6 +52,7 @@ export default function App() {
 
   const filterOptions = useMemo(() => getFilterOptions(results), [results])
   const filteredResults = useMemo(() => filterTorrents(results, filters), [results, filters])
+  const activeFilterCount = filters.qualities.length + filters.voices.length + filters.videoTypes.length + filters.contentTypes.length + filters.trackers.length + (Number(filters.minimumSeeders) > 0 ? 1 : 0)
 
   function updateFilter<K extends keyof FilterState>(key: K, value: FilterState[K]) {
     setFilters((current) => ({ ...current, [key]: value }))
@@ -67,10 +69,11 @@ export default function App() {
           <section className="catalog-main">
             <div className="catalog-toolbar">
               <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
-              <div className="catalog-toolbar-caption">
-                <span className="toolbar-status-dot" />
-                ПОИСК ПО ТОРРЕНТ-ТРЕКЕРАМ
-              </div>
+              {searched && !error && <button className={filtersOpen ? 'filter-trigger is-open' : 'filter-trigger'} type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" aria-expanded={filtersOpen}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
+                <span>Фильтр</span>
+                {activeFilterCount > 0 && <span className="filter-trigger-count">{activeFilterCount}</span>}
+              </button>}
             </div>
 
             <SearchStatus loading={loading} />
@@ -90,12 +93,6 @@ export default function App() {
                   <p className="empty-results">По этому запросу ничего не найдено.</p>
                 ) : (
                   <div className="catalog-results">
-                    <FiltersPanel
-                      options={filterOptions}
-                      filters={filters}
-                      onChange={updateFilter}
-                      onReset={() => setFilters(initialFilters)}
-                    />
                     <div className="catalog-scroll">
                       <TorrentList torrents={filteredResults} />
                     </div>
@@ -111,6 +108,15 @@ export default function App() {
                 <p>Введите название фильма или сериала. Arev соберёт подходящие раздачи из подключённых источников.</p>
               </div>
             )}
+
+            <FiltersPanel
+              open={filtersOpen}
+              options={filterOptions}
+              filters={filters}
+              onChange={updateFilter}
+              onReset={() => setFilters(initialFilters)}
+              onClose={() => setFiltersOpen(false)}
+            />
 
             <canvas id="mpv-canvas" className="video-canvas" hidden />
           </section>
