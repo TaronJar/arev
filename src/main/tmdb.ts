@@ -19,7 +19,7 @@ async function request<T>(path: string): Promise<T> {
   const errors: string[] = []
 
   for (const mirror of API_MIRRORS) {
-    const url = new URL(path.replace(/^\\/+/, ''), mirror)
+    const url = new URL(path.replace(/^\/+/, ''), mirror)
     url.searchParams.set('api_key', API_KEY)
     url.searchParams.set('language', 'ru-RU')
     url.searchParams.set('include_adult', 'false')
