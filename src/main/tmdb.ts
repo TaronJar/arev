@@ -67,8 +67,9 @@ export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
 
   const rows = await Promise.all([
     loadRow('trending', 'В тренде', 'trending/all/day'),
-    loadRow('movies', 'Популярные фильмы', 'movie/popular'),
-    loadRow('tv', 'Популярные сериалы', 'tv/popular')
+    loadRow('movies', 'Популярное', 'movie/popular'),
+    loadRow('top-rated', 'Высокий рейтинг', 'movie/top_rated'),
+    loadRow('fantasy', 'Фантастика', 'discover/movie?with_genres=878&sort_by=popularity.desc')
   ])
 
   cachedHome = { rows, updatedAt: Date.now() }
