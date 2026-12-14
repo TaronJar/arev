@@ -349,3 +349,64 @@ button:focus-visible, input:focus-visible, [role="combobox"]:focus-visible {
 .media-artwork {
   border: 0 !important;
 }
+
+
+/* One continuous glass palette: no independent white/grey panel fills */
+:root {
+  --arev-glass-surface: rgba(255,255,255,.12);
+  --arev-glass-surface-hover: rgba(255,255,255,.18);
+  --arev-glass-shadow: 0 10px 30px rgba(35,35,35,.045);
+}
+.lampa-shell,
+.lampa-main,
+.lampa-content,
+.home-screen,
+.home-canvas,
+.tmdb-detail {
+  background: transparent !important;
+}
+.lampa-sidebar,
+.lampa-head,
+.topbar,
+.home-topbar,
+.media-info-panel,
+.filters-panel,
+.filter-drawer,
+.filter-tiles,
+.filter-chips,
+.filter-category-list,
+.torrent-card,
+[role="dialog"],
+[data-radix-select-content] {
+  background: var(--arev-glass-surface) !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.lampa-sidebar,
+.lampa-head,
+.topbar,
+.home-topbar,
+.media-info-panel {
+  backdrop-filter: blur(30px) saturate(135%);
+  -webkit-backdrop-filter: blur(30px) saturate(135%);
+}
+.lampa-nav-item.active,
+.lampa-nav-item:hover:not(.is-muted),
+.home-settings,
+.tmdb-back-button,
+.search-input-wrap,
+.catalog-sort-control,
+.filter-trigger,
+.filter-reset-button,
+.filter-drawer-close,
+.filter-chip:hover,
+.filter-category-row:hover {
+  border-color: transparent !important;
+  background: var(--arev-glass-surface-hover) !important;
+  box-shadow: none !important;
+}
+.torrent-card:hover {
+  border-color: transparent !important;
+  background: var(--arev-glass-surface-hover) !important;
+  box-shadow: none !important;
+}
