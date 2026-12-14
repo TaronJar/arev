@@ -3,6 +3,7 @@ import type { FilterState, TorrentResult } from './types/catalog'
 import { getFilterOptions, filterTorrents } from './services/torrentFilters'
 import { AppHeader } from './components/layout/AppHeader'
 import { AppFooter } from './components/layout/AppFooter'
+import { MediaInfoPanel } from './components/layout/MediaInfoPanel'
 import { SearchForm } from './components/search/SearchForm'
 import { SearchStatus } from './components/search/SearchStatus'
 import { FiltersPanel } from './components/filters/FiltersPanel'
@@ -60,41 +61,60 @@ export default function App() {
       <AppHeader />
 
       <section className="search-view">
-        <div className="intro">
-          <span className="eyebrow">YOUR PERSONAL STREAMING SPACE</span>
-          <h1>Что будем<br /><span>смотреть?</span></h1>
-          <p>Найди фильм или сериал. Выбери раздачу. Смотри.</p>
-        </div>
+        <div className="catalog-workspace">
+          <MediaInfoPanel query={query} searched={searched && !error} resultCount={results.length} />
 
-        <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
-        <SearchStatus loading={loading} />
-
-        {error && <p className="search-error">{error}</p>}
-
-        {searched && !error && (
-          <section className="results-section" aria-live="polite">
-            <div className="results-heading">
-              <h2>Найденные раздачи</h2>
-              <span>{filteredResults.length} / {results.length}</span>
+          <section className="catalog-main">
+            <div className="catalog-toolbar">
+              <SearchForm query={query} loading={loading} onQueryChange={setQuery} onSubmit={handleSubmit} />
+              <div className="catalog-toolbar-caption">
+                <span className="toolbar-status-dot" />
+                ПОИСК ПО ТОРРЕНТ-ТРЕКЕРАМ
+              </div>
             </div>
 
-            {results.length === 0 ? (
-              <p className="empty-results">По этому запросу ничего не найдено.</p>
-            ) : (
-              <div className="catalog-layout">
-                <FiltersPanel
-                  options={filterOptions}
-                  filters={filters}
-                  onChange={updateFilter}
-                  onReset={() => setFilters(initialFilters)}
-                />
-                <TorrentList torrents={filteredResults} />
+            <SearchStatus loading={loading} />
+            {error && <p className="search-error">{error}</p>}
+
+            {searched && !error && (
+              <section className="results-section" aria-live="polite">
+                <div className="results-heading">
+                  <div>
+                    <span className="results-kicker">КАТАЛОГ</span>
+                    <h2>Найденные раздачи</h2>
+                  </div>
+                  <span className="results-total">{filteredResults.length} <small>/ {results.length}</small></span>
+                </div>
+
+                {results.length === 0 ? (
+                  <p className="empty-results">По этому запросу ничего не найдено.</p>
+                ) : (
+                  <div className="catalog-results">
+                    <FiltersPanel
+                      options={filterOptions}
+                      filters={filters}
+                      onChange={updateFilter}
+                      onReset={() => setFilters(initialFilters)}
+                    />
+                    <div className="catalog-scroll">
+                      <TorrentList torrents={filteredResults} />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {!searched && !loading && !error && (
+              <div className="catalog-empty-state">
+                <span className="empty-state-icon">⌕</span>
+                <h2>Найдите, что посмотреть</h2>
+                <p>Введите название фильма или сериала. Arev соберёт подходящие раздачи из подключённых источников.</p>
               </div>
             )}
-          </section>
-        )}
 
-        <canvas id="mpv-canvas" className="video-canvas" hidden />
+            <canvas id="mpv-canvas" className="video-canvas" hidden />
+          </section>
+        </div>
       </section>
 
       <AppFooter />
