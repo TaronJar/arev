@@ -182,10 +182,19 @@ ipcMain.handle('player:get-stats', async () => {
   const backend = mpv?.getBackendInfo() ?? null
   let torrServerConnected = false
   let torrServerStatus: number | null = null
+  let torrServerPeers: number | null = null
   try {
     const response = await fetch(torrServerBaseUrl, { headers: serverHeaders(torrServerUsername, torrServerPassword), signal: AbortSignal.timeout(800) })
     torrServerConnected = response.ok
     torrServerStatus = response.status
+    const torrentResponse = await fetch(new URL('/torrents', torrServerBaseUrl), { headers: serverHeaders(torrServerUsername, torrServerPassword), signal: AbortSignal.timeout(600) }).catch(() => null)
+    if (torrentResponse?.ok) {
+      const payload: unknown = await torrentResponse.json().catch(() => null)
+      const entries = Array.isArray(payload) ? payload : (payload && typeof payload === 'object' && Array.isArray((payload as { torrents?: unknown }).torrents) ? (payload as { torrents: unknown[] }).torrents : [])
+      const first = entries.find((entry) => entry && typeof entry === 'object') as { peers?: unknown; stat?: { peers?: unknown } } | undefined
+      const peerValue = Number(first?.peers ?? first?.stat?.peers)
+      if (Number.isFinite(peerValue) && peerValue >= 0) torrServerPeers = peerValue
+    }
   } catch {
     // Diagnostics must never interrupt playback.
   }
@@ -217,7 +226,7 @@ ipcMain.handle('player:get-stats', async () => {
       sharedTexture: backend.sharedTexture, hdrSupported: backend.hdrSupported,
       initialized: backend.initialized
     } : null,
-    torrServer: { connected: torrServerConnected, status: torrServerStatus }
+    torrServer: { connected: torrServerConnected, status: torrServerStatus, peers: torrServerPeers }
   }
 })
 
