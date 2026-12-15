@@ -37,6 +37,7 @@ declare global {
       togglePlayerPause: () => Promise<void>
       seekPlayer: (seconds: number) => Promise<void>
       setPlayerVolume: (volume: number) => Promise<void>
+      setPlayerTrack: (kind: 'aid' | 'sid', id: number | 'no') => Promise<void>
       togglePlayerMute: () => Promise<void>
       setPlayerSpeed: (speed: number) => Promise<void>
       togglePlayerFullscreen: () => Promise<{ fullscreen: boolean }>
