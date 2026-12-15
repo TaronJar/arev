@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
+  ArrowLeft,
   ChevronRight,
   Info,
   LoaderCircle,
@@ -14,13 +15,26 @@ import {
   Square,
   X as CloseIcon
 } from 'lucide-react'
-import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
+import type { TmdbCategoryId, TmdbDetails, TmdbEpisode, TmdbHomeData, TmdbMedia, TmdbSeasonDetails } from '../../../../shared/tmdb'
 import type { TorrentResult } from '../../../../shared/jacred'
 import './home.css'
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/'
 const backdropUrl = (path?: string | null) => path ? IMAGE_BASE + 'original' + path : ''
 const cardUrl = (path?: string | null) => path ? IMAGE_BASE + 'w500' + path : ''
+const profileUrl = (path?: string | null) => path ? IMAGE_BASE + 'w185' + path : ''
+const stillUrl = (path?: string | null) => path ? IMAGE_BASE + 'w500' + path : ''
+
+function certification(details: TmdbDetails | null, mediaType: 'movie' | 'tv') {
+  if (!details) return ''
+  if (mediaType === 'movie') {
+    const releases = details.release_dates?.results || []
+    const country = releases.find((entry) => entry.iso_3166_1 === 'CA') || releases.find((entry) => entry.iso_3166_1 === 'US') || releases.find((entry) => entry.iso_3166_1 === 'RU')
+    return country?.release_dates?.find((entry) => entry.certification)?.certification || ''
+  }
+  const ratings = details.content_ratings?.results || []
+  return ratings.find((entry) => entry.iso_3166_1 === 'CA')?.rating || ratings.find((entry) => entry.iso_3166_1 === 'US')?.rating || ratings.find((entry) => entry.iso_3166_1 === 'RU')?.rating || ''
+}
 
 type Shelf = {
   id: TmdbCategoryId
@@ -175,6 +189,10 @@ export default function HomeView() {
   const [similar, setSimilar] = useState<TmdbMedia[]>([])
   const [similarLoading, setSimilarLoading] = useState(false)
   const [similarError, setSimilarError] = useState('')
+  const [selectedSeason, setSelectedSeason] = useState<number | null>(null)
+  const [seasonDetails, setSeasonDetails] = useState<TmdbSeasonDetails | null>(null)
+  const [seasonLoading, setSeasonLoading] = useState(false)
+  const [seasonError, setSeasonError] = useState('')
   const [savedItems, setSavedItems] = useState<string[]>(() => {
     try {
       const value: unknown = JSON.parse(localStorage.getItem('arev:my-list') || '[]')
@@ -361,6 +379,9 @@ export default function HomeView() {
     setSimilar([])
     setSimilarError('')
     setSimilarLoading(true)
+    setSelectedSeason(null)
+    setSeasonDetails(null)
+    setSeasonError('')
     setTorrentResults([])
     setTorrentError('')
     setTorrentLoading(false)
@@ -379,10 +400,12 @@ export default function HomeView() {
     }
     setDetailsLoading(false)
 
-    if (similarResult.status === 'fulfilled') {
+    if (detailsResult.status === 'fulfilled' && detailsResult.value.recommendations?.results?.length) {
+      setSimilar(detailsResult.value.recommendations.results.filter((entry) => entry.id !== item.id).slice(0, 12).map((entry) => ({ ...entry, media_type: mediaType })))
+    } else if (similarResult.status === 'fulfilled') {
       setSimilar(similarResult.value.filter((entry) => entry.id !== item.id).slice(0, 12))
     } else {
-      setSimilarError(similarResult.reason instanceof Error ? similarResult.reason.message : 'Не удалось загрузить похожие материалы.')
+      setSimilarError(similarResult.reason instanceof Error ? similarResult.reason.message : 'Не удалось загрузить рекомендации.')
     }
     setSimilarLoading(false)
   }
@@ -454,12 +477,41 @@ export default function HomeView() {
 
   const selectedKey = selected ? `${selected.media_type === 'tv' || selected.name ? 'tv' : 'movie'}:${selected.id}` : ''
   const isSaved = Boolean(selectedKey && savedItems.includes(selectedKey))
+  const mediaType: 'movie' | 'tv' = selected && (selected.media_type === 'tv' || Boolean(selected.name)) ? 'tv' : 'movie'
+  const mediaDetails = details || selected
+  const ageRating = certification(details, mediaType)
+  const trailer = details?.videos?.results?.find((video) => video.site === 'YouTube' && video.type === 'Trailer' && video.key)
+  const director = details?.credits?.crew?.find((person) => person.job === 'Director') || details?.credits?.crew?.find((person) => person.job === 'Creator')
+  const mainCast = details?.credits?.cast?.slice(0, 12) || []
   const toggleSaved = () => {
     if (!selectedKey) return
     setSavedItems((current) => current.includes(selectedKey)
       ? current.filter((key) => key !== selectedKey)
       : [...current, selectedKey])
   }
+
+  const loadSeason = async (seasonNumber: number) => {
+    if (!selected) return
+    const selectedId = selected.id
+    setSelectedSeason(seasonNumber)
+    setSeasonLoading(true)
+    setSeasonError('')
+    try {
+      const result = await window.arev.getTmdbSeason(selectedId, seasonNumber)
+      if (selectedId === selected.id) setSeasonDetails(result)
+    } catch (cause) {
+      setSeasonError(cause instanceof Error ? cause.message : 'Не удалось загрузить серии сезона.')
+      setSeasonDetails(null)
+    } finally {
+      setSeasonLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!selected || !details || (selected.media_type !== 'tv' && !selected.name)) return
+    const firstSeason = details.seasons?.find((season) => season.season_number > 0) || details.seasons?.[0]
+    if (firstSeason) void loadSeason(firstSeason.season_number)
+  }, [selected?.id, details?.id])
 
   const findTorrents = async () => {
     if (!selected) return
@@ -633,93 +685,55 @@ export default function HomeView() {
       </div>
 
       {selected && (
-        <div
-          className={`details-page${detailsClosing ? ' details-page--closing' : ''}`}
-        >
-          <section className={`details-page__content${detailsClosing ? ' details-page__content--closing' : ''}`} aria-label={mediaTitle(selected)}>
-            <button className="details-page__content__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
-            <div className="details-page__content__body">
-              {detailsLoading && <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div>}
-              <div className="details-page__content__heading">
-                {(details?.poster_path || selected.poster_path) && (
-                  <img
-                    className="details-page__content__poster"
-                    src={cardUrl(details?.poster_path || selected.poster_path)}
-                    alt={mediaTitle(details || selected)}
-                  />
-                )}
-                <div className="details-page__content__title">
-                  <h2>{mediaTitle(details || selected)}</h2>
-                  <div className="details-page__content__facts">
-                  {releaseYear(details || selected) || 'Год неизвестен'}
-                  {(details || selected).vote_average ? ` · ★ ${(details || selected).vote_average!.toFixed(1)}` : ''}
-                  {details?.runtime ? ` · ${details.runtime} мин.` : ''}
-                  {details?.number_of_seasons ? ` · ${details.number_of_seasons} сез.` : ''}
-                  </div>
+        <div className="details-page" key={selected.id + ':' + mediaType}>
+          <section className="details-page__content" aria-label={mediaTitle(selected)}>
+            <div className="details-page__hero" style={mediaDetails.backdrop_path ? { backgroundImage: 'linear-gradient(90deg, rgba(20,20,20,.96) 0%, rgba(20,20,20,.78) 38%, rgba(20,20,20,.18) 100%), linear-gradient(0deg, #141414 0%, rgba(20,20,20,0) 65%), url("' + backdropUrl(mediaDetails.backdrop_path) + '")' } : undefined}>
+              <button className="details-page__back" onClick={closeDetails}><ArrowLeft size={17} /> Назад</button>
+              <div className="details-page__hero-content">
+                <span className="details-page__kind">{mediaType === 'movie' ? 'ФИЛЬМ' : 'СЕРИАЛ'}</span>
+                <h1>{mediaTitle(mediaDetails)}</h1>
+                {(mediaDetails.original_title || mediaDetails.original_name) && (mediaDetails.original_title || mediaDetails.original_name) !== mediaTitle(mediaDetails) && <p className="details-page__original-title">{mediaDetails.original_title || mediaDetails.original_name}</p>}
+                <div className="details-page__meta">
+                  {mediaDetails.vote_average ? <span className="details-page__rating">★ {mediaDetails.vote_average.toFixed(1)}</span> : null}
+                  {releaseYear(mediaDetails) && <span>{releaseYear(mediaDetails)}</span>}
+                  {mediaType === 'movie' && details?.runtime ? <span>{details.runtime} мин.</span> : null}
+                  {mediaType === 'tv' && details?.number_of_seasons ? <span>{details.number_of_seasons} сез. · {details.number_of_episodes || 0} сер.</span> : null}
+                  {ageRating && <span className="details-page__age">{ageRating}</span>}
                 </div>
-              </div>
-              {details?.tagline && <p className="details-page__content__tagline">{details.tagline}</p>}
-              <div className="details-page__content__actions">
-                <button className="details-action details-action--primary" onClick={() => void findTorrents()} disabled={torrentLoading}>
-                  {torrentLoading ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />}
-                  Смотреть
-                </button>
-                <button className={`details-action details-action--secondary${isSaved ? ' details-action--saved' : ''}`} onClick={toggleSaved}>
-                  {isSaved ? <BookmarkCheck size={17} /> : <BookmarkPlus size={17} />}
-                  {isSaved ? 'В моём списке' : 'В мой список'}
-                </button>
-              </div>
-              {detailsError && <p className="details-error">{detailsError}</p>}
-              {torrentError && <p className="details-error">{torrentError}</p>}
-              {torrentResults.length > 0 && (
-                <div className="details-torrents">
-                  <h3>Выберите раздачу</h3>
-                  {torrentResults.map((torrent) => (
-                    <button
-                      className="details-torrent"
-                      key={torrent.id}
-                      onClick={() => void playSelectedTorrent(torrent)}
-                      disabled={torrentLoading || !torrent.magnetUri}
-                    >
-                      <span className="details-torrent__main">
-                        <strong>{torrent.title}</strong>
-                        <small>{torrent.tracker || torrent.category || 'Источник'} · {torrent.size ? `${(torrent.size / 1024 ** 3).toFixed(2)} ГБ` : 'Размер неизвестен'}</small>
-                      </span>
-                      <span className="details-torrent__seeders">{torrent.seeders} сидов</span>
-                    </button>
-                  ))}
+                {details?.tagline && <p className="details-page__tagline">{details.tagline}</p>}
+                <div className="details-page__actions">
+                  <button className="details-action details-action--primary" onClick={() => void findTorrents()} disabled={torrentLoading}>{torrentLoading ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />} Смотреть</button>
+                  {trailer && <a className="details-action details-action--glass" href={'https://www.youtube.com/watch?v=' + trailer.key} target="_blank" rel="noreferrer"><Play size={16} /> Трейлер</a>}
+                  <button className="details-action details-action--glass" onClick={toggleSaved}>{isSaved ? <BookmarkCheck size={17} /> : <BookmarkPlus size={17} />}{isSaved ? 'В моём списке' : '+ В мой список'}</button>
                 </div>
-              )}
-              {details?.overview || selected.overview
-                ? <p className="details-page__content__overview">{details?.overview || selected.overview}</p>
-                : !detailsLoading && <p className="details-page__content__overview">Описание пока недоступно.</p>}
-              {details?.genres?.length ? <div className="details-genres">{details.genres.map((genre) => <span key={genre.id}>{genre.name}</span>)}</div> : null}
-              <section className="details-similar">
-                <h3>Похожие</h3>
-                {similarLoading ? (
-                  <div className="details-similar__loading"><LoaderCircle className="spin" size={18} /> Загружаем рекомендации</div>
-                ) : similarError ? (
-                  <p className="details-error">{similarError}</p>
-                ) : similar.length ? (
-                  <div className="details-similar__rail">
-                    {similar.map((item) => (
-                      <button className="details-similar-card" key={item.id} onClick={() => void openDetails(item)}>
-                        {item.poster_path
-                          ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" />
-                          : <span className="details-similar-card__fallback">{mediaTitle(item)}</span>}
-                        <span className="details-similar-card__title">{mediaTitle(item)}</span>
-                        <span className="details-similar-card__year">{releaseYear(item)}{item.vote_average ? ` · ★ ${item.vote_average.toFixed(1)}` : ''}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="details-similar__empty">Похожих материалов пока нет.</p>
-                )}
-              </section>
+                {detailsLoading && <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем информацию</div>}
+                {detailsError && <p className="details-error">{detailsError}</p>}
+                {torrentError && <p className="details-error">{torrentError}</p>}
+                {torrentResults.length > 0 && <div className="details-torrents"><h3>Выберите раздачу</h3>{torrentResults.map((torrent) => <button className="details-torrent" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}><span className="details-torrent__main"><strong>{torrent.title}</strong><small>{torrent.tracker || torrent.category || 'Источник'} · {torrent.size ? (torrent.size / 1024 ** 3).toFixed(2) + ' ГБ' : 'Размер неизвестен'}</small></span><span className="details-torrent__seeders">{torrent.seeders} сидов</span></button>)}</div>}
+              </div>
+            </div>
+            <div className="details-page__body">
+              <div className="details-page__columns">
+                <main className="details-page__main">
+                  <section className="details-section"><h2>О фильме</h2><p className="details-page__overview">{mediaDetails.overview || 'Описание пока недоступно.'}</p></section>
+                  {mediaType === 'tv' && details?.seasons?.length ? (
+                    <section className="details-section details-episodes">
+                      <div className="details-section__heading"><h2>Серии</h2><select value={selectedSeason ?? details.seasons.find((season) => season.season_number > 0)?.season_number ?? details.seasons[0].season_number} onChange={(event) => void loadSeason(Number(event.target.value))}>{details.seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || 'Сезон ' + season.season_number}</option>)}</select></div>
+                      {seasonLoading && <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем серии</div>}
+                      {seasonError && <p className="details-error">{seasonError}</p>}
+                      {seasonDetails?.episodes?.map((episode: TmdbEpisode) => <article className="details-episode" key={episode.id}>{episode.still_path ? <img src={stillUrl(episode.still_path)} alt="" loading="lazy" /> : <div className="details-episode__placeholder" />}<div className="details-episode__info"><div className="details-episode__heading"><strong>{episode.episode_number}. {episode.name}</strong>{episode.runtime ? <span>{episode.runtime} мин.</span> : null}</div><p>{episode.overview || 'Описание серии пока недоступно.'}</p></div></article>)}
+                    </section>
+                  ) : null}
+                </main>
+                <aside className="details-page__sidebar"><section className="details-section"><h2>Информация</h2><dl className="details-facts"><div><dt>Режиссёр</dt><dd>{director?.name || 'Не указан'}</dd></div><div><dt>В ролях</dt><dd>{mainCast.length ? mainCast.slice(0, 6).map((person) => person.name).join(', ') : 'Нет данных'}</dd></div><div><dt>Жанры</dt><dd>{details?.genres?.map((genre) => genre.name).join(', ') || 'Не указаны'}</dd></div><div><dt>Страна</dt><dd>{details?.production_countries?.map((country) => country.name).join(', ') || 'Не указана'}</dd></div></dl></section></aside>
+              </div>
+              {mainCast.length > 0 && <section className="details-section details-cast"><h2>Актёры</h2><div className="details-cast__rail">{mainCast.map((person) => <article className="details-cast-card" key={person.id}>{person.profile_path ? <img src={profileUrl(person.profile_path)} alt="" loading="lazy" /> : <div className="details-cast-card__placeholder" />}<strong>{person.name}</strong><span>{person.character || 'В ролях'}</span></article>)}</div></section>}
+              <section className="details-section details-recommendations"><h2>Рекомендации</h2>{similarLoading ? <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем рекомендации</div> : similarError ? <p className="details-error">{similarError}</p> : similar.length ? <div className="details-recommendations__rail">{similar.map((item) => <button className="details-recommendation-card" key={(item.media_type || mediaType) + ':' + item.id} onClick={() => void openDetails(item)}>{item.poster_path ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" /> : <span className="details-recommendation-card__placeholder">{mediaTitle(item)}</span>}<strong>{mediaTitle(item)}</strong><span>{releaseYear(item)}{item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : ''}</span></button>)}</div> : <p className="details-page__empty">Рекомендаций пока нет.</p>}</section>
             </div>
           </section>
         </div>
       )}
+
     </div>
   )
 }
