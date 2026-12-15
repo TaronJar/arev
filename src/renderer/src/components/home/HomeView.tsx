@@ -410,6 +410,17 @@ export default function HomeView() {
   })
 
   useEffect(() => {
+    if (!activeCategory || selected) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && window.location.hash.startsWith('#/category/')) {
+        window.history.back()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeCategory, selected])
+
+  useEffect(() => {
     try {
       localStorage.setItem('arev:my-list', JSON.stringify(savedItems))
     } catch {
@@ -588,7 +599,7 @@ export default function HomeView() {
                     ))}
                   </div>
                   {categoryLoading && <div className="category-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем материалы</div>}
-                  {!categoryLoading && categoryHasMore && <button className="category-page__load-more" onClick={loadMoreCategory}>Показать ещё</button>}
+                  {!categoryLoading && !categoryError && categoryHasMore && <button className="category-page__load-more" onClick={loadMoreCategory}>Показать ещё</button>}
                   {!categoryLoading && !categoryHasMore && categoryItems.length > 0 && <p className="category-page__end">Больше материалов нет</p>}
                   {!categoryLoading && !categoryError && !categoryItems.length && <p className="category-page__end">В этой категории пока нет материалов</p>}
                 </section>
