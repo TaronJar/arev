@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('arev', {
   closeWindow: () => ipcRenderer.invoke('window:close'),
   getTmdbHome: (forceRefresh = false) => ipcRenderer.invoke('tmdb:get-home', forceRefresh),
   getTmdbCategory: (category: 'trending' | 'movies' | 'tv', page: number) => ipcRenderer.invoke('tmdb:get-category', category, page),
+  getTmdbBrowse: (mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-browse', mediaType),
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
   getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-similar', id, mediaType),
   getTmdbSeason: (id: number, seasonNumber: number) => ipcRenderer.invoke('tmdb:get-season', id, seasonNumber),
