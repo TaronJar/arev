@@ -290,11 +290,17 @@ ipcMain.on('player:resize', (_event, widthValue: unknown, heightValue: unknown) 
   }
 })
 
-ipcMain.handle('jacred:search', (_event, query: unknown, settings?: { baseUrl?: unknown; apiKey?: unknown }) => {
+ipcMain.handle('jacred:search', (_event, query: unknown, settings?: { baseUrl?: unknown; apiKey?: unknown }, card?: { title?: unknown; titleOriginal?: unknown; year?: unknown; isSerial?: unknown }) => {
   if (typeof query !== 'string') throw new TypeError('Поисковый запрос должен быть строкой.')
   const baseUrl = settings?.baseUrl ? normalizeHttpUrl(settings.baseUrl, jacRedBaseUrl) : jacRedBaseUrl
   const apiKey = typeof settings?.apiKey === 'string' ? settings.apiKey : jacRedApiKey
-  return searchJacRed(query, baseUrl, apiKey)
+  const cardSearch = card ? {
+    title: typeof card.title === 'string' ? card.title : '',
+    titleOriginal: typeof card.titleOriginal === 'string' ? card.titleOriginal : '',
+    year: typeof card.year === 'string' ? card.year : '',
+    isSerial: card.isSerial === true
+  } : undefined
+  return searchJacRed(query, baseUrl, apiKey, cardSearch)
 })
 
 async function startTorrServer() {
