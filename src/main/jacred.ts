@@ -107,52 +107,57 @@ async function request(url: URL, apiKey: string): Promise<Response> {
   if (apiKey) { headers['X-Api-Key'] = apiKey; headers.Authorization = 'Bearer ' + apiKey }
   return fetch(url, { headers, signal: AbortSignal.timeout(25000) })
 }
-export async function searchJacRed(query: string, configuredBaseUrl?: string, configuredApiKey = ''): Promise<TorrentResult[]> {
+export interface JacRedCardSearch {
+  title: string
+  titleOriginal: string
+  year: string
+  isSerial: boolean
+}
+
+export async function searchJacRed(
+  query: string,
+  configuredBaseUrl?: string,
+  configuredApiKey = '',
+  card?: JacRedCardSearch
+): Promise<TorrentResult[]> {
   const q = query.trim()
   if (!q) return []
   const base = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
   const key = configuredApiKey.trim() || process.env.AREV_JACRED_API_KEY?.trim() || ''
-  const attempts = [
-    { path: '/api/v1.0/torrents', params: { query: q, search: q } },
-    { path: '/api/v2.0/indexers/jacred/results', params: { query: q } },
-    { path: '/api/v2.0/indexers/all/results/torznab/api', params: { t: 'search', q } },
-    { path: '/api/v2.0/indexers/all/results', params: { query: q } }
-  ]
-  const errors: string[] = []
-  for (const attempt of attempts) {
-    const url = new URL(attempt.path, base)
-    Object.entries(attempt.params).forEach(([name, value]) => url.searchParams.set(name, value))
-    if (key) url.searchParams.set('apikey', key)
-    try {
-      const response = await request(url, key)
-      if (response.status === 429) {
-        const retryAfter = response.headers.get('retry-after')
-        const wait = retryAfter
-          ? (Number.isFinite(Number(retryAfter)) ? ' Повторите попытку через ' + Math.max(1, Number(retryAfter)) + ' сек.' : ' Повторите попытку после ' + retryAfter + '.')
-          : ' Подождите немного и повторите поиск.'
-        throw new Error('JacRed временно ограничил частоту запросов (HTTP 429).' + wait)
-      }
-      if (!response.ok) { errors.push('HTTP ' + response.status); continue }
-      const body = await response.text()
-      if (body.trim().startsWith('<')) {
-        const results = parseTorznab(body)
-        if (results.length || /<channel|<rss|<feed/i.test(body)) return results
-        errors.push('Torznab вернул пустой или неизвестный XML')
-        continue
-      }
-      let payload: unknown
-      try { payload = JSON.parse(body) } catch { errors.push('Не удалось разобрать JSON'); continue }
-      const root = record(payload)
-      const nested = record(root?.data)
-      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? root?.items ?? (Array.isArray(root?.data) ? root.data : nested?.Results ?? nested?.results ?? nested?.torrents ?? nested?.items)
-      if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
-      errors.push('Неизвестная структура JSON')
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith('JacRed временно ограничил частоту запросов')) {
-        throw error
-      }
-      errors.push(error instanceof Error ? error.message : 'Ошибка соединения')
-    }
+
+  // Match Lampa's Jackett-compatible card search: one request with title metadata.
+  const url = new URL('/api/v2.0/indexers/all/results', base)
+  url.searchParams.set('Query', q)
+  if (card) {
+    if (card.title.trim()) url.searchParams.set('title', card.title.trim())
+    if (card.titleOriginal.trim()) url.searchParams.set('title_original', card.titleOriginal.trim())
+    if (card.year.trim()) url.searchParams.set('year', card.year.trim())
+    url.searchParams.set('is_serial', card.isSerial ? '1' : '0')
+  } else {
+    url.searchParams.set('query', q)
   }
-  throw new Error('Не удалось получить результаты JacRed. ' + errors.slice(-3).join('; '))
+  if (key) url.searchParams.set('apikey', key)
+
+  const response = await request(url, key)
+  if (response.status === 429) {
+    const retryAfter = response.headers.get('retry-after')
+    const wait = retryAfter
+      ? (Number.isFinite(Number(retryAfter)) ? ' Повторите попытку через ' + Math.max(1, Number(retryAfter)) + ' сек.' : ' Повторите попытку после ' + retryAfter + '.')
+      : ' Подождите немного и повторите поиск.'
+    throw new Error('JacRed временно ограничил частоту запросов (HTTP 429).' + wait)
+  }
+  if (!response.ok) throw new Error('JacRed вернул HTTP ' + response.status + '.')
+  const body = await response.text()
+  if (body.trim().startsWith('<')) {
+    const results = parseTorznab(body)
+    if (results.length || /<channel|<rss|<feed/i.test(body)) return results
+    throw new Error('JacRed вернул пустой или неизвестный XML.')
+  }
+  let payload: unknown
+  try { payload = JSON.parse(body) } catch { throw new Error('Не удалось разобрать ответ JacRed.') }
+  const root = record(payload)
+  const nested = record(root?.data)
+  const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? root?.items ?? (Array.isArray(root?.data) ? root.data : nested?.Results ?? nested?.results ?? nested?.torrents ?? nested?.items)
+  if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
+  throw new Error('JacRed вернул ответ в неизвестном формате.')
 }
