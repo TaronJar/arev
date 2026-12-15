@@ -19,6 +19,7 @@ declare global {
       closeWindow: () => Promise<void>
       getTmdbHome: (forceRefresh?: boolean) => Promise<TmdbHomeData>
       getTmdbCategory: (category: TmdbCategoryId, page: number) => Promise<TmdbMedia[]>
+      getTmdbBrowse: (mediaType: 'movie' | 'tv') => Promise<TmdbHomeData>
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
       getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbMedia[]>
       getTmdbSeason: (id: number, seasonNumber: number) => Promise<TmdbSeasonDetails>
