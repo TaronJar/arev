@@ -251,7 +251,8 @@ ipcMain.handle('player:set-track', (_event, kind: unknown, value: unknown) => {
   if (kind !== 'aid' && kind !== 'sid') throw new TypeError('Неизвестный тип дорожки.')
   const id = value === 'no' ? 'no' : Number(value)
   if (id !== 'no' && (!Number.isInteger(id) || id < 0)) throw new TypeError('Некорректный номер дорожки.')
-  mpv.command('set', String(kind), String(id))
+  const result = mpv.command('set', String(kind), String(id))
+  if (result < 0) throw new Error('Не удалось переключить дорожку MPV.')
 })
 
 ipcMain.handle('player:set-volume', (_event, value: unknown) => {
