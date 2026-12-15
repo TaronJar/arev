@@ -86,11 +86,12 @@ function parseTorznab(xml: string): TorrentResult[] {
     const attr = (name: string) => attrs.find((entry) => entry[1].toLowerCase() === name.toLowerCase())?.[2] || ''
     const enclosure = item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] || ''
     const itemLink = xmlTag(item, 'link') || enclosure
+    const guid = xmlTag(item, 'guid')
     return normalizeItem({
       title: xmlTag(item, 'title'),
-      guid: xmlTag(item, 'guid'),
+      guid,
       link: itemLink,
-      magnet: xmlTag(item, 'magneturl') || attr('magneturl') || (itemLink.startsWith('magnet:') ? itemLink : ''),
+      magnet: xmlTag(item, 'magneturl') || attr('magneturl') || (itemLink.startsWith('magnet:') ? itemLink : guid.startsWith('magnet:') ? guid : ''),
       size: attr('size') || xmlTag(item, 'size'),
       seeders: attr('seeders'), peers: attr('peers'),
       tracker: attr('tracker') || attr('indexer') || xmlTag(item, 'jackettindexer'),
