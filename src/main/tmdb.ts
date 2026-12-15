@@ -201,10 +201,12 @@ export async function getTmdbSimilar(id: number, mediaType: 'movie' | 'tv'): Pro
 
 ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
 ipcMain.handle('tmdb:get-category', (_event, category: unknown, page: unknown) => {
-  if (category !== 'trending' && category !== 'movies' && category !== 'tv') {
+  const validBaseCategory = category === 'trending' || category === 'movies' || category === 'tv'
+  const validGenreCategory = typeof category === 'string' && /^genre:(movie|tv):\\d+$/.test(category)
+  if (!validBaseCategory && !validGenreCategory) {
     throw new Error('Неизвестная категория TMDB.')
   }
-  return getTmdbCategory(category, Number(page))
+  return getTmdbCategory(category as TmdbCategoryId, Number(page))
 })
 ipcMain.handle('tmdb:get-browse', (_event, mediaType: unknown) => {
   if (mediaType !== 'movie' && mediaType !== 'tv') throw new Error('Неизвестный тип каталога TMDB.')
