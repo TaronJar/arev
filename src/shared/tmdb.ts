@@ -29,7 +29,7 @@ export interface TmdbDetails extends TmdbMedia {
 }
 
 export interface TmdbHomeRow {
-  id: 'trending' | 'movies' | 'tv' | 'top-rated' | 'fantasy'
+  id: TmdbCategoryId
   title: string
   items: TmdbMedia[]
 }
