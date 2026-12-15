@@ -57,6 +57,19 @@ function savedKey(item: TmdbMedia) {
   return `${item.media_type === 'tv' || item.name ? 'tv' : 'movie'}:${item.id}`
 }
 
+function readSavedList() {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem('arev:my-list') || '[]')
+    const entries = Array.isArray(value) ? value : []
+    return {
+      items: entries.filter((entry): entry is TmdbMedia => Boolean(entry && typeof entry === 'object' && typeof (entry as TmdbMedia).id === 'number')),
+      legacyKeys: entries.filter((entry): entry is string => typeof entry === 'string' && /^(movie|tv):\\d+$/.test(entry))
+    }
+  } catch {
+    return { items: [] as TmdbMedia[], legacyKeys: [] as string[] }
+  }
+}
+
 function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onToggleSaved }: {
   item: TmdbMedia
   onSelect: (item: TmdbMedia) => void
@@ -204,14 +217,9 @@ export default function HomeView() {
   const [seasonDetails, setSeasonDetails] = useState<TmdbSeasonDetails | null>(null)
   const [seasonLoading, setSeasonLoading] = useState(false)
   const [seasonError, setSeasonError] = useState('')
-  const [savedItems, setSavedItems] = useState<TmdbMedia[]>(() => {
-    try {
-      const value: unknown = JSON.parse(localStorage.getItem('arev:my-list') || '[]')
-      return Array.isArray(value) ? value.filter((entry): entry is TmdbMedia => Boolean(entry && typeof entry === 'object' && typeof (entry as TmdbMedia).id === 'number')) : []
-    } catch {
-      return []
-    }
-  })
+  const [savedItems, setSavedItems] = useState<TmdbMedia[]>(() => readSavedList().items)
+  const [legacySavedKeys, setLegacySavedKeys] = useState<string[]>(() => readSavedList().legacyKeys)
+  const legacyMigrationStarted = useRef(false)
   const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv' | 'list'>('home')
   const [browseData, setBrowseData] = useState<TmdbHomeData | null>(null)
   const [browseMediaType, setBrowseMediaType] = useState<'movie' | 'tv' | null>(null)
@@ -329,7 +337,7 @@ export default function HomeView() {
         const items = shelf.items.filter((item) => {
           const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
           const itemKey = `${mediaType}:${item.id}`
-          const isHeroDuplicate = shelf.id === 'trending' && heroSlideKeys.has(itemKey)
+          const isHeroDuplicate = (shelf.id === 'trending' || (activeTab !== 'home' && shelf === shelves[0])) && heroSlideKeys.has(itemKey)
           const matchesType = activeTab === 'movies' ? mediaType === 'movie' : activeTab === 'tv' ? mediaType === 'tv' : true
           const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
           return matchesType && !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
@@ -510,12 +518,35 @@ export default function HomeView() {
   }, [activeCategory, selected])
 
   useEffect(() => {
+    if (!legacySavedKeys.length || legacyMigrationStarted.current) return
+    legacyMigrationStarted.current = true
+    Promise.all(legacySavedKeys.map(async (key) => {
+      const [kind, rawId] = key.split(':')
+      const id = Number(rawId)
+      try {
+        const details = await window.arev.getTmdbDetails(id, kind === 'tv' ? 'tv' : 'movie')
+        return { key, item: { ...details, media_type: kind as 'movie' | 'tv' } as TmdbMedia, failed: false }
+      } catch {
+        return { key, item: null, failed: true }
+      }
+    })).then((results) => {
+      const migrated = results.flatMap((result) => result.item ? [result.item] : [])
+      const failed = results.filter((result) => result.failed).map((result) => result.key)
+      setSavedItems((current) => {
+        const known = new Set(current.map(savedKey))
+        return [...current, ...migrated.filter((item) => !known.has(savedKey(item)))]
+      })
+      setLegacySavedKeys(failed)
+    })
+  }, [legacySavedKeys])
+
+  useEffect(() => {
     try {
-      localStorage.setItem('arev:my-list', JSON.stringify(savedItems))
+      localStorage.setItem('arev:my-list', JSON.stringify([...savedItems, ...legacySavedKeys]))
     } catch {
       // Storage can be unavailable in restricted environments.
     }
-  }, [savedItems])
+  }, [savedItems, legacySavedKeys])
 
   const savedKeys = useMemo(() => new Set(savedItems.map(savedKey)), [savedItems])
   const toggleSavedItem = (item: TmdbMedia) => {
@@ -725,7 +756,7 @@ export default function HomeView() {
               {activeTab === 'list' ? (
                 <section className="my-list-page">
                   <div className="my-list-page__heading">
-                    <h1>Мой список <span>{savedItems.length}</span></h1>
+                    <h1>Мой список <span>{savedItems.length + legacySavedKeys.length}</span></h1>
                     <div className="my-list-page__filters" role="group" aria-label="Фильтр моего списка">
                       {(['all', 'movie', 'tv'] as const).map((filter) => (
                         <button key={filter} className={myListFilter === filter ? 'is-active' : ''} aria-pressed={myListFilter === filter} onClick={() => setMyListFilter(filter)}>
@@ -740,7 +771,7 @@ export default function HomeView() {
                         <MovieCard key={savedKey(item)} item={item} onSelect={(entry) => void openDetails(entry)} origin="center" onActivate={() => undefined} isSaved onToggleSaved={toggleSavedItem} />
                       ))}
                     </div>
-                  ) : savedItems.length ? (
+                  ) : savedItems.length + legacySavedKeys.length ? (
                     <div className="my-list-page__empty"><p>В этой категории пока ничего нет.</p></div>
                   ) : (
                     <div className="my-list-page__empty">
