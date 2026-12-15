@@ -98,45 +98,73 @@ export async function getTmdbCategory(category: TmdbCategoryId, page: number): P
     throw new Error('Некорректный номер страницы каталога.')
   }
 
-  const paths: Record<TmdbCategoryId, string> = {
-    trending: `trending/all/day?page=${page}`,
-    movies: `movie/popular?page=${page}`,
-    tv: `tv/popular?page=${page}`
+  let path: string
+  let mediaType: 'movie' | 'tv' | undefined
+  if (category.startsWith('genre:movie:') || category.startsWith('genre:tv:')) {
+    const [, kind, rawGenre] = category.split(':')
+    const genreId = Number(rawGenre)
+    if ((kind !== 'movie' && kind !== 'tv') || !Number.isSafeInteger(genreId) || genreId <= 0) {
+      throw new Error('Некорректная категория жанра.')
+    }
+    mediaType = kind
+    path = `discover/${kind}?with_genres=${genreId}&sort_by=popularity.desc&page=${page}`
+  } else {
+    const paths: Record<'trending' | 'movies' | 'tv', string> = {
+      trending: `trending/all/day?page=${page}`,
+      movies: `movie/popular?page=${page}`,
+      tv: `tv/popular?page=${page}`
+    }
+    path = paths[category]
+    mediaType = category === 'tv' ? 'tv' : category === 'movies' ? 'movie' : undefined
   }
-  const response = await request<TmdbListResponse>(paths[category])
+  const response = await request<TmdbListResponse>(path)
   return Array.isArray(response.results)
     ? response.results
       .filter((item) => item && item.media_type !== 'person' && Number.isFinite(item.id))
-      .map((item) => ({
-        ...item,
-        media_type: item.media_type || (category === 'tv' ? 'tv' : category === 'movies' ? 'movie' : undefined)
-      }))
+      .map((item) => ({ ...item, media_type: item.media_type || mediaType }))
     : []
 }
 
 export async function getTmdbBrowse(mediaType: 'movie' | 'tv'): Promise<TmdbHomeData> {
-  const rows: Array<{ title: string; path: string }> = mediaType === 'movie'
+  const baseRows = mediaType === 'movie'
     ? [
-        { title: 'Популярные фильмы', path: 'movie/popular' },
-        { title: 'Сейчас в кино', path: 'movie/now_playing' },
-        { title: 'Лучшие фильмы', path: 'movie/top_rated' },
-        { title: 'Боевики', path: 'discover/movie?with_genres=28&sort_by=popularity.desc' },
-        { title: 'Фантастика', path: 'discover/movie?with_genres=878&sort_by=popularity.desc' },
-        { title: 'Комедии', path: 'discover/movie?with_genres=35&sort_by=popularity.desc' }
+        { id: 'movies' as const, title: 'Популярные фильмы', path: 'movie/popular' },
+        { id: 'movies' as const, title: 'Сейчас в кино', path: 'movie/now_playing' },
+        { id: 'movies' as const, title: 'Лучшие фильмы', path: 'movie/top_rated' }
       ]
     : [
-        { title: 'Популярные сериалы', path: 'tv/popular' },
-        { title: 'Сейчас в эфире', path: 'tv/airing_today' },
-        { title: 'Лучшие сериалы', path: 'tv/top_rated' },
-        { title: 'Боевики и приключения', path: 'discover/tv?with_genres=10759&sort_by=popularity.desc' },
-        { title: 'Фантастика и фэнтези', path: 'discover/tv?with_genres=10765&sort_by=popularity.desc' },
-        { title: 'Комедии', path: 'discover/tv?with_genres=35&sort_by=popularity.desc' }
+        { id: 'tv' as const, title: 'Популярные сериалы', path: 'tv/popular' },
+        { id: 'tv' as const, title: 'Сейчас в эфире', path: 'tv/airing_today' },
+        { id: 'tv' as const, title: 'Лучшие сериалы', path: 'tv/top_rated' }
       ]
+  const genres = mediaType === 'movie'
+    ? [
+        [28, 'Боевики'], [12, 'Приключения'], [16, 'Мультфильмы'], [35, 'Комедии'],
+        [80, 'Криминал'], [99, 'Документальные'], [18, 'Драмы'], [10751, 'Семейные'],
+        [14, 'Фэнтези'], [36, 'Исторические'], [27, 'Ужасы'], [10402, 'Музыкальные'],
+        [9648, 'Детективы'], [10749, 'Мелодрамы'], [878, 'Фантастика'],
+        [53, 'Триллеры'], [10752, 'Военные'], [37, 'Вестерны']
+      ] as const
+    : [
+        [10759, 'Боевики и приключения'], [16, 'Мультсериалы'], [35, 'Комедии'],
+        [80, 'Криминал'], [99, 'Документальные'], [18, 'Драмы'], [10751, 'Семейные'],
+        [10762, 'Детские'], [9648, 'Детективы'], [10763, 'Новости'],
+        [10764, 'Реалити'], [10765, 'Фантастика и фэнтези'], [10766, 'Мыльные оперы'],
+        [10767, 'Ток-шоу'], [10768, 'Военные и политические'], [37, 'Вестерны']
+      ] as const
+  const rows = [
+    ...baseRows,
+    ...genres.map(([id, title]) => ({
+      id: `genre:${mediaType}:${id}` as TmdbCategoryId,
+      title,
+      path: `discover/${mediaType}?with_genres=${id}&sort_by=popularity.desc`
+    }))
+  ]
 
   const loadedRows = await Promise.all(rows.map(async (row) => {
     const response = await request<TmdbListResponse>(row.path)
     return {
-      id: mediaType === 'movie' ? 'movies' as const : 'tv' as const,
+      id: row.id,
       title: row.title,
       items: Array.isArray(response.results)
         ? response.results.filter((item) => item && Number.isFinite(item.id)).map((item) => ({ ...item, media_type: mediaType }))
