@@ -260,6 +260,7 @@ export default function HomeView() {
   const [torrentSearchText, setTorrentSearchText] = useState('')
   const [qualityFilter, setQualityFilter] = useState('all')
   const [voiceFilter, setVoiceFilter] = useState('all')
+  const [torrentSort, setTorrentSort] = useState<'desc' | 'asc'>('desc')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const defaultServers = { jacRedUrl: 'http://127.0.0.1:9117', jacRedApiKey: '', torrServerUrl: 'http://127.0.0.1:8090', torrServerUsername: '', torrServerPassword: '' }
   const [serverSettings, setServerSettings] = useState(() => {
@@ -727,7 +728,7 @@ export default function HomeView() {
     const voices = torrent.metadata.voices || []
     const voiceOk = voiceFilter === 'all' || voices.some((voice) => voice.toLowerCase().includes(voiceFilter.toLowerCase()))
     return qualityOk && voiceOk
-  }).sort((a, b) => b.seeders - a.seeders)
+  }).sort((a, b) => torrentSort === 'asc' ? a.seeders - b.seeders : b.seeders - a.seeders)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1027,7 +1028,7 @@ export default function HomeView() {
       {torrentSearchOpen && selected && <section className="torrent-search-page">
         <header className="torrent-search-page__header"><button onClick={goBack}><ArrowLeft size={17} /> Назад</button><div><h1>Раздачи</h1><p>{mediaTitle(details || selected)}</p></div></header>
         <form className="torrent-search-page__search" onSubmit={(e) => { e.preventDefault(); void findTorrents(torrentSearchText) }}><input value={torrentSearchText} onChange={(e) => setTorrentSearchText(e.target.value)} placeholder="Название, оригинальное название, год" /><button type="submit" disabled={torrentLoading}><Search size={17} /> Найти</button></form>
-        <div className="torrent-filters glass-panel"><label>Качество<select value={qualityFilter} onChange={(e) => setQualityFilter(e.target.value)}><option value="all">Любое</option><option value="2160p">2160p</option><option value="1080p">1080p</option><option value="720p">720p</option></select></label><label>Озвучка<select value={voiceFilter} onChange={(e) => setVoiceFilter(e.target.value)}><option value="all">Любая</option>{[...new Set(torrentResults.flatMap((t) => t.metadata.voices || []))].map((voice) => <option key={voice} value={voice}>{voice}</option>)}</select></label><label>Сиды<select value="desc" onChange={(e) => setTorrentResults((items) => [...items].sort((a, b) => e.target.value === 'asc' ? a.seeders - b.seeders : b.seeders - a.seeders))}><option value="desc">Сначала больше</option><option value="asc">Сначала меньше</option></select></label></div>
+        <div className="torrent-filters glass-panel"><label>Качество<select value={qualityFilter} onChange={(e) => setQualityFilter(e.target.value)}><option value="all">Любое</option><option value="2160p">2160p</option><option value="1080p">1080p</option><option value="720p">720p</option></select></label><label>Озвучка<select value={voiceFilter} onChange={(e) => setVoiceFilter(e.target.value)}><option value="all">Любая</option>{[...new Set(torrentResults.flatMap((t) => t.metadata.voices || []))].map((voice) => <option key={voice} value={voice}>{voice}</option>)}</select></label><label>Сиды<select value={torrentSort} onChange={(e) => setTorrentSort(e.target.value as 'desc' | 'asc')}><option value="desc">Сначала больше</option><option value="asc">Сначала меньше</option></select></label></div>
         {torrentLoading && <div className="torrent-search-page__loading"><LoaderCircle className="spin" /> Ищем раздачи…</div>}
         {torrentError && <p className="torrent-search-page__error">{torrentError}</p>}
         <div className="torrent-results">{visibleTorrentResults.map((torrent) => <button className="torrent-result glass-panel" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}>
