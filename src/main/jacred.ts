@@ -9,8 +9,14 @@ function str(value: unknown): string {
   return ''
 }
 function num(value: unknown): number {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : 0
+  const raw = str(value).replace(/,/g, '.')
+  const parsed = Number(raw)
+  if (Number.isFinite(parsed) && parsed > 0) return parsed
+  const match = raw.match(/^([\\d.]+)\\s*(B|KB|MB|GB|TB)$/i)
+  if (!match) return 0
+  const units: Record<string, number> = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 }
+  return Number(match[1]) * units[match[2].toUpperCase()]
 }
 function list(value: unknown): string[] {
   if (Array.isArray(value)) return value.map((entry) => {
@@ -28,7 +34,9 @@ function xmlTag(source: string, name: string): string {
   return match ? decodeXml(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim()) : ''
 }
 function parseInfo(value: unknown, title: string): JacRedMetadata {
-  const info = record(value) || {}
+  let parsedValue = value
+  if (typeof value === 'string') { try { parsedValue = JSON.parse(value) } catch { /* metadata may be plain text */ } }
+  const info = record(parsedValue) || {}
   const raw = [title, str(info.videotype), str(info.quality)].join(' ')
   const resolution = raw.match(/2160p|4k|1080p|720p|480p/i)?.[0]?.toLowerCase()
   const voices = [...list(info.voices)]
@@ -45,8 +53,8 @@ function parseInfo(value: unknown, title: string): JacRedMetadata {
     ...(str(info.sizeName) ? { sizeName: str(info.sizeName) } : {}),
     resolution,
     hdr: /\bHDR10?\b|HLG/.test(flags),
-    dolbyVision: /\\bDV\\b|DOLBY.?VISION/.test(flags),
-    hevc: /HEVC|H\\.?265|X265/.test(flags)
+    dolbyVision: /\bDV\b|DOLBY.?VISION/.test(flags),
+    hevc: /HEVC|H\.?265|X265/.test(flags)
   }
 }
 function normalizeItem(value: unknown, index: number): TorrentResult | null {
