@@ -219,6 +219,7 @@ export default function HomeView() {
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
+  const [detailsBackdropLoaded, setDetailsBackdropLoaded] = useState(false)
   const [detailsError, setDetailsError] = useState('')
   const [similar, setSimilar] = useState<TmdbMedia[]>([])
   const [similarLoading, setSimilarLoading] = useState(false)
@@ -435,6 +436,7 @@ export default function HomeView() {
     setDetails(null)
     setDetailsError('')
     setDetailsLoading(true)
+    setDetailsBackdropLoaded(false)
     setSimilar([])
     setSimilarError('')
     setSimilarLoading(true)
@@ -831,7 +833,9 @@ export default function HomeView() {
       {selected && (
         <div className="details-page details-page--enter" key={selected.id + ':' + mediaType}>
           <section className="details-page__content" aria-label={mediaTitle(selected)}>
-            <div className="details-page__hero" style={mediaDetails.backdrop_path ? { backgroundImage: 'linear-gradient(90deg, rgba(20,20,20,.96) 0%, rgba(20,20,20,.78) 38%, rgba(20,20,20,.18) 100%), linear-gradient(0deg, #141414 0%, rgba(20,20,20,0) 65%), url("' + backdropUrl(mediaDetails.backdrop_path) + '")' } : undefined}>
+            <div className="details-page__hero">
+              {mediaDetails.backdrop_path && <img className={`details-page__backdrop${detailsBackdropLoaded ? ' is-loaded' : ''}`} src={backdropUrl(mediaDetails.backdrop_path)} alt="" onLoad={() => setDetailsBackdropLoaded(true)} />}
+              <div className="details-page__backdrop-shade" />
               <button className="details-page__back" onClick={closeDetails}><ArrowLeft size={17} /> Назад</button>
               <div className="details-page__hero-content">
                 <span className="details-page__kind">{mediaType === 'movie' ? 'ФИЛЬМ' : 'СЕРИАЛ'}</span>
