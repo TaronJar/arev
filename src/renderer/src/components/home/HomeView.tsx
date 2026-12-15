@@ -392,6 +392,12 @@ export default function HomeView() {
         return
       }
       if (state?.arevCategory) {
+        detailsRequestId.current += 1
+        setSelected(null)
+        setDetails(null)
+        setSimilar([])
+        setTorrentResults([])
+        setDetailsClosing(false)
         openCategory(state.arevCategory, true)
         return
       }
