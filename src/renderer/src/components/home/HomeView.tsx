@@ -700,7 +700,7 @@ export default function HomeView() {
     autoNextEpisode.current = ''
     try {
       const result = await window.arev.addTorrent(torrent.magnetUri, settingsForTorr)
-      const videoFiles = result.files.filter((file) => /\\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path))
+      const videoFiles = result.files.filter((file) => /\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path))
       if (!videoFiles.length) throw new Error('В раздаче не найдено видеофайлов.')
       setTorrentHash(result.hash)
       localStorage.setItem('arev:last-torrent', JSON.stringify({ hash: result.hash, magnet: torrent.magnetUri, title: torrent.title }))
