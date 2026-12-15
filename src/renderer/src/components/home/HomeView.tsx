@@ -1070,7 +1070,7 @@ export default function HomeView() {
       </section>}
       {playerActive && <section className="arev-player" onMouseMove={revealPlayerHud} onMouseEnter={revealPlayerHud}>
         <canvas id="mpv-canvas" className="arev-player__canvas" />
-        {playerStats?.cache?.paused === true && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: {playerStats.torrServer.peers ?? 'н/д'}</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
+        {(playerStats?.cache?.paused === true || !playerStats?.video?.codec) && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: {playerStats.torrServer.peers ?? 'н/д'}</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
         <div className={'arev-player__hud' + (playerHudVisible ? ' is-visible' : '')}>
           <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{(activeTorrent?.title || (selected ? mediaTitle(selected) : '')) + (torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash)) ? ' · ' + torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash))?.path : '')}</strong></header>
           <footer>
