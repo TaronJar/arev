@@ -745,7 +745,7 @@ export default function HomeView() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && settingsOpen) { event.preventDefault(); setSettingsOpen(false); return }
-      if (event.key === 'Escape' && playerActive) { event.preventDefault(); void backFromPlayer(); return }
+      if (playerActive && (event.key === 'Escape' || (event.altKey && event.key === 'ArrowLeft'))) { event.preventDefault(); void backFromPlayer(); return }
       if ((event.key === 'Escape' && navigationStack.current.length > 1) || (event.altKey && event.key === 'ArrowLeft' && navigationStack.current.length > 1)) { event.preventDefault(); goBack() }
     }
     const onMouseDown = (event: MouseEvent) => {
