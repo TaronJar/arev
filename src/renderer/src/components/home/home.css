@@ -544,11 +544,19 @@ button { color: inherit; }
 }
 .my-list-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(0, var(--poster-card-width)));
-  justify-content: space-between;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: start;
   column-gap: var(--card-gap);
   row-gap: 30px;
+}
+@media (min-width: 1600px) {
+  .my-list-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (max-width: 1100px) {
+  .my-list-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .my-list-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .my-list-grid .movie-card-wrap { width: var(--poster-card-width); }
 .my-list-page__empty {
@@ -582,7 +590,7 @@ button { color: inherit; }
 @media (max-width: 700px) {
   .my-list-page { padding: 28px 20px 48px; }
   .my-list-page__heading { align-items: flex-start; flex-direction: column; gap: 16px; }
-  .my-list-grid { grid-template-columns: repeat(auto-fill, minmax(0, 1fr)); }
+  .my-list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .my-list-grid .movie-card-wrap { width: 100%; }
   .movie-card__save { opacity: 1; transform: none; }
 }
