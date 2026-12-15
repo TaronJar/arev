@@ -241,7 +241,7 @@ ipcMain.handle('player:set-track', (_event, kind: unknown, value: unknown) => {
   if (kind !== 'aid' && kind !== 'sid') throw new TypeError('Неизвестный тип дорожки.')
   const id = value === 'no' ? 'no' : Number(value)
   if (id !== 'no' && (!Number.isInteger(id) || id < 0)) throw new TypeError('Некорректный номер дорожки.')
-  mpv.setProperty(String(kind), id)
+  mpv.property(String(kind), id)
 })
 
 ipcMain.handle('player:set-volume', (_event, value: unknown) => {
@@ -279,11 +279,11 @@ ipcMain.on('player:resize', (_event, widthValue: unknown, heightValue: unknown) 
   }
 })
 
-ipcMain.handle('jacred:search', (_event, query: unknown) => {
-  if (typeof query !== 'string') {
-    throw new TypeError('Поисковый запрос должен быть строкой.')
-  }
-  return searchJacRed(query, jacRedBaseUrl, jacRedApiKey)
+ipcMain.handle('jacred:search', (_event, query: unknown, settings?: { baseUrl?: unknown; apiKey?: unknown }) => {
+  if (typeof query !== 'string') throw new TypeError('Поисковый запрос должен быть строкой.')
+  const baseUrl = settings?.baseUrl ? normalizeHttpUrl(settings.baseUrl, jacRedBaseUrl) : jacRedBaseUrl
+  const apiKey = typeof settings?.apiKey === 'string' ? settings.apiKey : jacRedApiKey
+  return searchJacRed(query, baseUrl, apiKey)
 })
 
 async function startTorrServer() {
