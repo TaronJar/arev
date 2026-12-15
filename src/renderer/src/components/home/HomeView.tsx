@@ -208,13 +208,6 @@ function getTrackOptions(tracks: unknown, type: 'audio' | 'sub') {
   return filtered.map((track) => <option key={track.id} value={track.id}>{[track.lang, track.title].filter(Boolean).join(' · ') || type + ' ' + track.id}</option>)
 }
 
-function formatTime(seconds: number) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') }
-function getTrackOptions(tracks: unknown, type: 'audio' | 'sub') {
-  if (!Array.isArray(tracks)) return <option value={type === 'audio' ? 1 : 'no'}>{type === 'audio' ? 'По умолчанию' : 'Нет дорожек'}</option>
-  const filtered = tracks.filter((track) => track && typeof track === 'object' && (track as { type?: string }).type === type) as Array<{ id?: number; lang?: string; title?: string }>
-  return filtered.map((track) => <option key={track.id} value={track.id}>{[track.lang, track.title].filter(Boolean).join(' · ') || type + ' ' + track.id}</option>)
-}
-
 export default function HomeView() {
   const [data, setData] = useState<TmdbHomeData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -283,6 +276,7 @@ export default function HomeView() {
   const [playerVolume, setPlayerVolume] = useState(100)
   const [playerSeek, setPlayerSeek] = useState(0)
   const playerHideTimer = useRef<number | null>(null)
+  const autoNextEpisode = useRef<string>('')
   const detailsRequestId = useRef(0)
   const seasonRequestId = useRef(0)
   const detailsCloseTimer = useRef<number | null>(null)
@@ -708,6 +702,7 @@ export default function HomeView() {
       const videoFiles = result.files.filter((file) => /\\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path))
       if (!videoFiles.length) throw new Error('В раздаче не найдено видеофайлов.')
       setTorrentHash(result.hash)
+      localStorage.setItem('arev:last-torrent', JSON.stringify({ hash: result.hash, magnet: torrent.magnetUri, title: torrent.title }))
       setTorrentFiles(videoFiles)
       if (videoFiles.length === 1) await startTorrentFile(result.hash, videoFiles[0], torrent.title)
     } catch (cause) { setTorrentError(cause instanceof Error ? cause.message : 'Не удалось добавить раздачу в TorrServer.') }
@@ -735,10 +730,8 @@ export default function HomeView() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.key === 'Escape' && navigationStack.current.length > 1) || (event.altKey && event.key === 'ArrowLeft' && navigationStack.current.length > 1)) {
-        event.preventDefault()
-        goBack()
-      }
+      if (event.key === 'Escape' && playerActive) { event.preventDefault(); void backFromPlayer(); return }
+      if ((event.key === 'Escape' && navigationStack.current.length > 1) || (event.altKey && event.key === 'ArrowLeft' && navigationStack.current.length > 1)) { event.preventDefault(); goBack() }
     }
     const onMouseDown = (event: MouseEvent) => {
       if (event.button === 3 && navigationStack.current.length > 1) {
@@ -760,7 +753,7 @@ export default function HomeView() {
         detailsCloseTimer.current = null
       }
     }
-  }, [selected, torrentSearchOpen])
+  }, [selected, torrentSearchOpen, playerActive])
 
   useEffect(() => {
     if (!playerActive) return
@@ -777,10 +770,10 @@ export default function HomeView() {
         if (Number.isFinite(volume)) setPlayerVolume(volume)
         const episodeId = localStorage.getItem('arev:episode:' + torrentHash)
         if (episodeId && Number.isFinite(time) && time > 0) localStorage.setItem('arev:watch:' + torrentHash + ':' + episodeId, String(time))
-        if (duration > 0 && time >= duration - 2 && torrentFiles.length > 1) {
+        if (duration > 0 && time >= duration - 2 && torrentFiles.length > 1 && autoNextEpisode.current !== episodeId) {
           const currentIndex = torrentFiles.findIndex((file) => String(file.id) === episodeId)
           const next = torrentFiles[currentIndex + 1]
-          if (next) void startTorrentFile(torrentHash, next, activeTorrent?.title)
+          if (next) { autoNextEpisode.current = String(next.id); void startTorrentFile(torrentHash, next, activeTorrent?.title) }
         }
       } catch { /* stats are non-critical while the stream initializes */ }
     }
@@ -1049,7 +1042,7 @@ export default function HomeView() {
           <footer>
             <div className="arev-player__timeline"><span>{formatTime(Number(playerStats?.playback.time) || 0)}</span><input type="range" min="0" max={Number(playerStats?.playback.duration) || 1} value={Math.min(playerSeek, Number(playerStats?.playback.duration) || 1)} onChange={(e) => setPlayerSeek(Number(e.target.value))} onMouseUp={() => void window.arev.seekPlayer(playerSeek)} /><span>{formatTime(Number(playerStats?.playback.duration) || 0)}</span></div>
             <div className="arev-player__controls">
-              <button onClick={() => void window.arev.togglePlayerPause()} aria-label="Пауза"><Pause /></button>
+              <button onClick={() => void window.arev.togglePlayerPause()} aria-label="Пауза или воспроизведение">{playerStats?.playback.paused === true ? <Play fill="currentColor" /> : <Pause />}</button>
               <button onClick={() => void window.arev.seekPlayer(Math.max(0, (Number(playerStats?.playback.time) || 0) - 10))}>−10</button>
               <button onClick={() => void window.arev.seekPlayer((Number(playerStats?.playback.time) || 0) + 10)}>+10</button>
               <label><Volume2 size={17} /><input type="range" min="0" max="100" value={playerVolume} onChange={(e) => { const value = Number(e.target.value); setPlayerVolume(value); void window.arev.setPlayerVolume(value) }} /></label>
