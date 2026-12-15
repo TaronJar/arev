@@ -722,7 +722,36 @@ export default function HomeView() {
 
             <div className={`home-content${activeCategory ? ' home-content--category' : ''}`}>
               {error && <div className="inline-error">{error} <button onClick={() => void loadHome(true)}>Обновить</button></div>}
-              {activeCategory ? (
+              {activeTab === 'list' ? (
+                <section className="my-list-page">
+                  <div className="my-list-page__heading">
+                    <h1>Мой список <span>{savedItems.length}</span></h1>
+                    <div className="my-list-page__filters" role="group" aria-label="Фильтр моего списка">
+                      {(['all', 'movie', 'tv'] as const).map((filter) => (
+                        <button key={filter} className={myListFilter === filter ? 'is-active' : ''} aria-pressed={myListFilter === filter} onClick={() => setMyListFilter(filter)}>
+                          {filter === 'all' ? 'Все' : filter === 'movie' ? 'Фильмы' : 'Сериалы'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {filteredSavedItems.length ? (
+                    <div className="my-list-grid">
+                      {filteredSavedItems.map((item) => (
+                        <MovieCard key={savedKey(item)} item={item} onSelect={(entry) => void openDetails(entry)} origin="center" onActivate={() => undefined} isSaved onToggleSaved={toggleSavedItem} />
+                      ))}
+                    </div>
+                  ) : savedItems.length ? (
+                    <div className="my-list-page__empty"><p>В этой категории пока ничего нет.</p></div>
+                  ) : (
+                    <div className="my-list-page__empty">
+                      <BookmarkPlus size={36} />
+                      <h2>Здесь пока пусто</h2>
+                      <p>Добавляйте фильмы и сериалы, чтобы быстро находить их позже.</p>
+                      <button onClick={() => { setActiveTab('home'); setMyListFilter('all'); if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0 }}>На главную</button>
+                    </div>
+                  )}
+                </section>
+              ) : activeCategory ? (
                 <section className="category-page">
                   <div className="category-page__heading">
                     <button className="category-page__back" onClick={() => window.history.back()}><ChevronLeft size={18} /> Назад</button>
