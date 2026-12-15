@@ -125,6 +125,13 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
     if (key) url.searchParams.set('apikey', key)
     try {
       const response = await request(url, key)
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('retry-after')
+        const wait = retryAfter
+          ? (Number.isFinite(Number(retryAfter)) ? ' Повторите попытку через ' + Math.max(1, Number(retryAfter)) + ' сек.' : ' Повторите попытку после ' + retryAfter + '.')
+          : ' Подождите немного и повторите поиск.'
+        throw new Error('JacRed временно ограничил частоту запросов (HTTP 429).' + wait)
+      }
       if (!response.ok) { errors.push('HTTP ' + response.status); continue }
       const body = await response.text()
       if (body.trim().startsWith('<')) {
