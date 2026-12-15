@@ -774,7 +774,10 @@ export default function HomeView() {
   useEffect(() => {
     if (!playerActive) return
     let mounted = true
+    let busy = false
     const refresh = async () => {
+      if (busy) return
+      busy = true
       try {
         const snapshot = await window.arev.getPlayerStats()
         if (!mounted) return
@@ -792,6 +795,7 @@ export default function HomeView() {
           if (next) { autoNextEpisode.current = String(episodeId); void startTorrentFile(torrentHash, next, activeTorrent?.title) }
         }
       } catch { /* stats are non-critical while the stream initializes */ }
+      finally { busy = false }
     }
     void refresh()
     const interval = window.setInterval(() => void refresh(), 900)
