@@ -353,3 +353,14 @@ button { color: inherit; }
 .topbar__inner {
   padding-right: 12px;
 }
+
+
+/* Keep the title bar transparent even after scrolling. */
+.topbar,
+.topbar--solid {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: none;
+}
