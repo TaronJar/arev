@@ -38,7 +38,8 @@ function parseInfo(value: unknown, title: string): JacRedMetadata {
   if (typeof value === 'string') { try { parsedValue = JSON.parse(value) } catch { /* metadata may be plain text */ } }
   const info = record(parsedValue) || {}
   const raw = [title, str(info.videotype), str(info.quality)].join(' ')
-  const resolution = raw.match(/2160p|4k|1080p|720p|480p/i)?.[0]?.toLowerCase()
+  const rawResolution = raw.match(/2160p|4k|1080p|720p|480p/i)?.[0]?.toLowerCase()
+  const resolution = rawResolution === '4k' ? '2160p' : rawResolution
   const voices = [...list(info.voices)]
   if (!voices.length) {
     const found = title.match(/(?:озвучк[аи]|voice|dubbing|dub|многоголос|двухголос|профессиональн\w*|любительск\w*)[^|,;]*/ig) || []
