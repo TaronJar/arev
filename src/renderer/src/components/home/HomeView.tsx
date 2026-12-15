@@ -270,7 +270,7 @@ export default function HomeView() {
           shownInEarlierShelves.add(`${mediaType}:${item.id}`)
         })
 
-        return { ...shelf, items: items.slice(0, 10) }
+        return { ...shelf, items }
       })
       .filter((shelf) => shelf.items.length > 0)
   }, [shelves, search, heroSlideKeys])
