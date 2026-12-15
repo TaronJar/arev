@@ -146,6 +146,7 @@ ipcMain.handle('player:play-file', async (_event, linkValue: unknown, titleValue
   const settings = resolveTorrSettings(settingsValue)
   const title = typeof titleValue === 'string' && titleValue.trim() ? titleValue.trim() : 'Arev stream'
   const streamUrl = new URL('/stream/' + encodeURIComponent(title), settings.baseUrl)
+  if (settings.username) { streamUrl.username = settings.username; streamUrl.password = settings.password }
   streamUrl.searchParams.set('link', linkValue)
   streamUrl.searchParams.set('index', String(indexValue))
   streamUrl.searchParams.set('play', '')
