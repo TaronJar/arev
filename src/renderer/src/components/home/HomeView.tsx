@@ -680,7 +680,7 @@ export default function HomeView() {
     setTorrentResults([])
     try {
       const queries = manualQuery !== undefined ? [query] : [...new Set([query, [title, year].filter(Boolean).join(' '), original && year ? original + ' ' + year : original].filter(Boolean))]
-      const results = await Promise.all(queries.map((entry) => window.arev.searchTorrents(entry)))
+      const results = await Promise.all(queries.map((entry) => window.arev.searchTorrents(entry, { baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey })))
       const unique = new Map<string, TorrentResult>()
       results.flat().forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
       const sorted = [...unique.values()].sort((a, b) => b.seeders - a.seeders)
@@ -761,6 +761,33 @@ export default function HomeView() {
       }
     }
   }, [selected, torrentSearchOpen])
+
+  useEffect(() => {
+    if (!playerActive) return
+    let mounted = true
+    const refresh = async () => {
+      try {
+        const snapshot = await window.arev.getPlayerStats()
+        if (!mounted) return
+        setPlayerStats(snapshot)
+        const time = Number(snapshot.playback.time)
+        const duration = Number(snapshot.playback.duration)
+        setPlayerSeek(Number.isFinite(time) ? time : 0)
+        const volume = Number(snapshot.playback.volume)
+        if (Number.isFinite(volume)) setPlayerVolume(volume)
+        const episodeId = localStorage.getItem('arev:episode:' + torrentHash)
+        if (episodeId && Number.isFinite(time) && time > 0) localStorage.setItem('arev:watch:' + torrentHash + ':' + episodeId, String(time))
+        if (duration > 0 && time >= duration - 2 && torrentFiles.length > 1) {
+          const currentIndex = torrentFiles.findIndex((file) => String(file.id) === episodeId)
+          const next = torrentFiles[currentIndex + 1]
+          if (next) void startTorrentFile(torrentHash, next, activeTorrent?.title)
+        }
+      } catch { /* stats are non-critical while the stream initializes */ }
+    }
+    void refresh()
+    const interval = window.setInterval(() => void refresh(), 900)
+    return () => { mounted = false; window.clearInterval(interval) }
+  }, [playerActive, torrentHash, torrentFiles])
 
   return (
     <div className="arev-home">
