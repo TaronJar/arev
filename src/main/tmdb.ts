@@ -211,7 +211,7 @@ export async function getTmdbSimilar(id: number, mediaType: 'movie' | 'tv'): Pro
 ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
 ipcMain.handle('tmdb:get-category', (_event, category: unknown, page: unknown) => {
   const validBaseCategory = category === 'trending' || category === 'movies' || category === 'tv'
-  const validGenreCategory = typeof category === 'string' && /^genre:(movie|tv):\\d+$/.test(category)
+  const validGenreCategory = typeof category === 'string' && /^genre:(movie|tv):\d+$/.test(category)
   const validCollectionCategory = typeof category === 'string' && /^collection:(movie|tv):(popular|now_playing|airing_today|top_rated)$/.test(category)
   if (!validBaseCategory && !validGenreCategory && !validCollectionCategory) {
     throw new Error('Неизвестная категория TMDB.')
