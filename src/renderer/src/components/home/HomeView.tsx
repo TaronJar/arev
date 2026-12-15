@@ -485,6 +485,7 @@ export default function HomeView() {
   const trailer = details?.videos?.results?.find((video) => video.site === 'YouTube' && video.type === 'Trailer' && video.key)
   const director = details?.credits?.crew?.find((person) => person.job === 'Director') || details?.credits?.crew?.find((person) => person.job === 'Creator')
   const mainCast = details?.credits?.cast?.slice(0, 12) || []
+  const seasons = details?.seasons || []
   const toggleSaved = () => {
     if (!selectedKey) return
     setSavedItems((current) => current.includes(selectedKey)
@@ -721,9 +722,9 @@ export default function HomeView() {
               <div className="details-page__columns">
                 <main className="details-page__main">
                   <section className="details-section"><h2>О фильме</h2><p className="details-page__overview">{mediaDetails.overview || 'Описание пока недоступно.'}</p></section>
-                  {mediaType === 'tv' && details?.seasons?.length ? (
+                  {mediaType === 'tv' && seasons.length > 0 ? (
                     <section className="details-section details-episodes">
-                      <div className="details-section__heading"><h2>Серии</h2><select value={selectedSeason ?? details.seasons.find((season) => season.season_number > 0)?.season_number ?? details.seasons[0].season_number} onChange={(event) => void loadSeason(Number(event.target.value))}>{details.seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || 'Сезон ' + season.season_number}</option>)}</select></div>
+                      <div className="details-section__heading"><h2>Серии</h2><select value={selectedSeason ?? seasons.find((season) => season.season_number > 0)?.season_number ?? seasons[0].season_number} onChange={(event) => void loadSeason(Number(event.target.value))}>{seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || 'Сезон ' + season.season_number}</option>)}</select></div>
                       {seasonLoading && <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем серии</div>}
                       {seasonError && <p className="details-error">{seasonError}</p>}
                       {seasonDetails?.episodes?.map((episode: TmdbEpisode) => <article className="details-episode" key={episode.id}>{episode.still_path ? <img src={stillUrl(episode.still_path)} alt="" loading="lazy" /> : <div className="details-episode__placeholder" />}<div className="details-episode__info"><div className="details-episode__heading"><strong>{episode.episode_number}. {episode.name}</strong>{episode.runtime ? <span>{episode.runtime} мин.</span> : null}</div><p>{episode.overview || 'Описание серии пока недоступно.'}</p></div></article>)}
