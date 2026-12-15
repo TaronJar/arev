@@ -581,7 +581,7 @@ export default function HomeView() {
                     <h1>{activeCategory.title}</h1>
                     <span>{categoryItems.length ? `${categoryItems.length} материалов` : ''}</span>
                   </div>
-                  {categoryError && <div className="inline-error">{categoryError} <button onClick={() => void loadCategoryPage(activeCategory.id, categoryPage || 1, categoryPage > 0)}>Повторить</button></div>}
+                  {categoryError && <div className="inline-error">{categoryError} <button onClick={() => void loadCategoryPage(activeCategory.id, categoryPage + 1, categoryItems.length > 0)}>Повторить</button></div>}
                   <div className="category-grid">
                     {categoryItems.map((item) => (
                       <MovieCard key={`${item.media_type || (item.name ? 'tv' : 'movie')}:${item.id}`} item={item} onSelect={(entry) => void openDetails(entry)} origin="center" onActivate={() => undefined} />
