@@ -697,6 +697,7 @@ export default function HomeView() {
     setTorrentLoading(true)
     setTorrentError('')
     setActiveTorrent(torrent)
+    autoNextEpisode.current = ''
     try {
       const result = await window.arev.addTorrent(torrent.magnetUri, settingsForTorr)
       const videoFiles = result.files.filter((file) => /\\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path))
@@ -773,7 +774,7 @@ export default function HomeView() {
         if (duration > 0 && time >= duration - 2 && torrentFiles.length > 1 && autoNextEpisode.current !== episodeId) {
           const currentIndex = torrentFiles.findIndex((file) => String(file.id) === episodeId)
           const next = torrentFiles[currentIndex + 1]
-          if (next) { autoNextEpisode.current = String(next.id); void startTorrentFile(torrentHash, next, activeTorrent?.title) }
+          if (next) { autoNextEpisode.current = String(episodeId); void startTorrentFile(torrentHash, next, activeTorrent?.title) }
         }
       } catch { /* stats are non-critical while the stream initializes */ }
     }
@@ -1036,9 +1037,9 @@ export default function HomeView() {
       </section>}
       {playerActive && <section className="arev-player" onMouseMove={revealPlayerHud} onMouseEnter={revealPlayerHud}>
         <canvas id="mpv-canvas" className="arev-player__canvas" />
-        {playerStats?.cache?.paused === true && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: нет данных</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
+        {playerStats?.cache?.paused === true && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: {playerStats.torrServer.peers ?? 'н/д'}</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
         <div className={'arev-player__hud' + (playerHudVisible ? ' is-visible' : '')}>
-          <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{activeTorrent?.title || (selected ? mediaTitle(selected) : '')}</strong></header>
+          <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{(activeTorrent?.title || (selected ? mediaTitle(selected) : '')) + (torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash)) ? ' · ' + torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash))?.path : '')}</strong></header>
           <footer>
             <div className="arev-player__timeline"><span>{formatTime(Number(playerStats?.playback.time) || 0)}</span><input type="range" min="0" max={Number(playerStats?.playback.duration) || 1} value={Math.min(playerSeek, Number(playerStats?.playback.duration) || 1)} onChange={(e) => setPlayerSeek(Number(e.target.value))} onMouseUp={() => void window.arev.seekPlayer(playerSeek)} /><span>{formatTime(Number(playerStats?.playback.duration) || 0)}</span></div>
             <div className="arev-player__controls">
