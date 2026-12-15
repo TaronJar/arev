@@ -347,3 +347,9 @@ button { color: inherit; }
   left: 50%;
   transform: translateX(-50%);
 }
+
+
+/* Keep native window controls close to the right edge. */
+.topbar__inner {
+  padding-right: 12px;
+}
