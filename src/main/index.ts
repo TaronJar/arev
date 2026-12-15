@@ -23,7 +23,7 @@ function normalizeHttpUrl(value: unknown, fallback: string): string {
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new TypeError('Используйте HTTP- или HTTPS-адрес.')
   parsed.username = ''
   parsed.password = ''
-  return parsed.toString().replace(/\\/+$/, '')
+  return parsed.toString().replace(/\/+$/, '')
 }
 function basicAuth(username: string, password: string): string {
   return username ? 'Basic ' + Buffer.from(username + ':' + password).toString('base64') : ''
