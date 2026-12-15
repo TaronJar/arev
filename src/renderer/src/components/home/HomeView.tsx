@@ -675,9 +675,14 @@ export default function HomeView() {
     setTorrentResults([])
     try {
       const queries = manualQuery !== undefined ? [query] : [...new Set([query, [title, year].filter(Boolean).join(' '), original && year ? original + ' ' + year : original].filter(Boolean))]
-      const results = await Promise.all(queries.map((entry) => window.arev.searchTorrents(entry, { baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey })))
+      const settled = await Promise.allSettled(queries.map((entry) => window.arev.searchTorrents(entry, { baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey })))
+      const successful = settled.filter((result): result is PromiseFulfilledResult<TorrentResult[]> => result.status === 'fulfilled').flatMap((result) => result.value)
+      if (!successful.length && settled.length) {
+        const failed = settled.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+        if (failed) throw failed.reason
+      }
       const unique = new Map<string, TorrentResult>()
-      results.flat().forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
+      successful.forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
       const sorted = [...unique.values()].sort((a, b) => b.seeders - a.seeders)
       setTorrentResults(sorted)
       if (!sorted.length) setTorrentError('По этому запросу раздачи не найдены.')
@@ -732,6 +737,7 @@ export default function HomeView() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && settingsOpen) { event.preventDefault(); setSettingsOpen(false); return }
       if (event.key === 'Escape' && playerActive) { event.preventDefault(); void backFromPlayer(); return }
       if ((event.key === 'Escape' && navigationStack.current.length > 1) || (event.altKey && event.key === 'ArrowLeft' && navigationStack.current.length > 1)) { event.preventDefault(); goBack() }
     }
@@ -756,7 +762,7 @@ export default function HomeView() {
         detailsCloseTimer.current = null
       }
     }
-  }, [selected, torrentSearchOpen, playerActive])
+  }, [selected, torrentSearchOpen, playerActive, settingsOpen])
 
   useEffect(() => {
     if (!playerActive) return
