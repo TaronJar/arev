@@ -44,6 +44,8 @@ function parseInfo(value: unknown, title: string): JacRedMetadata {
   if (!voices.length) {
     const found = title.match(/(?:озвучк[аи]|voice|dubbing|dub|многоголос|двухголос|профессиональн\w*|любительск\w*)[^|,;]*/ig) || []
     voices.push(...found.map((entry) => entry.trim()))
+    const studios = ['LostFilm', 'NewStudio', 'HDrezka', 'Кубик в Кубе', 'TVShows', 'Jaskier', 'AlexFilm', 'BaibaKo', 'ColdFilm', 'AniLibria', 'AniDUB', 'AniStar', 'DreamRecords', 'Red Head Sound']
+    voices.push(...studios.filter((studio) => title.toLowerCase().includes(studio.toLowerCase())))
   }
   const flags = [str(info.videotype), title].join(' ').toUpperCase()
   return {
