@@ -37,6 +37,6 @@ export interface TmdbDetails extends TmdbMedia {
   content_ratings?: { results?: Array<{ iso_3166_1: string; rating?: string }> }
 }
 export interface TmdbHomeRow { id: TmdbCategoryId; title: string; items: TmdbMedia[] }
-export type TmdbCategoryId = 'trending' | 'movies' | 'tv' | `genre:movie:${number}` | `genre:tv:${number}`
+export type TmdbCategoryId = 'trending' | 'movies' | 'tv' | `genre:movie:${number}` | `genre:tv:${number}` | `collection:movie:${string}` | `collection:tv:${string}`
 export interface TmdbHomeData { rows: TmdbHomeRow[]; updatedAt: number }
 export interface TmdbSimilarResponse { results?: TmdbMedia[] }
