@@ -167,6 +167,7 @@ export default function HomeView() {
   const [categoryLoading, setCategoryLoading] = useState(false)
   const [categoryError, setCategoryError] = useState('')
   const categoryRequestId = useRef(0)
+  const categoryLoadSentinelRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
@@ -325,10 +326,27 @@ export default function HomeView() {
     void loadCategoryPage(shelf.id, 1, false)
   }
 
-  const loadMoreCategory = () => {
-    if (!activeCategory || categoryLoading || !categoryHasMore) return
+  const loadMoreCategory = useCallback(() => {
+    if (!activeCategory || categoryLoading || !categoryHasMore || categoryError) return
     void loadCategoryPage(activeCategory.id, categoryPage + 1, true)
-  }
+  }, [activeCategory, categoryLoading, categoryHasMore, categoryError, categoryPage])
+
+  useEffect(() => {
+    const sentinel = categoryLoadSentinelRef.current
+    const root = scrollContainerRef.current
+    if (!activeCategory || selected || !sentinel || !root || categoryLoading || !categoryHasMore || categoryError) return
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) loadMoreCategory()
+    }, {
+      root,
+      rootMargin: '600px 0px',
+      threshold: 0
+    })
+
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [activeCategory, selected, categoryLoading, categoryHasMore, categoryError, loadMoreCategory])
 
   const openDetails = async (item: TmdbMedia, fromHistory = false) => {
     const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
@@ -604,8 +622,9 @@ export default function HomeView() {
                       <MovieCard key={`${item.media_type || (item.name ? 'tv' : 'movie')}:${item.id}`} item={item} onSelect={(entry) => void openDetails(entry)} origin="center" onActivate={() => undefined} />
                     ))}
                   </div>
+                  <div ref={categoryLoadSentinelRef} className="category-page__load-sentinel" aria-hidden="true" />
                   {categoryLoading && <div className="category-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем материалы</div>}
-                  {!categoryLoading && !categoryError && categoryHasMore && <button className="category-page__load-more" onClick={loadMoreCategory}>Показать ещё</button>}
+                  {categoryError && categoryItems.length > 0 && <button className="category-page__load-more" onClick={loadMoreCategory}>Повторить загрузку</button>}
                   {!categoryLoading && !categoryHasMore && categoryItems.length > 0 && <p className="category-page__end">Больше материалов нет</p>}
                   {!categoryLoading && !categoryError && !categoryItems.length && <p className="category-page__end">В этой категории пока нет материалов</p>}
                 </section>
