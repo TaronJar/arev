@@ -96,6 +96,38 @@ export async function getTmdbCategory(category: TmdbCategoryId, page: number): P
     : []
 }
 
+export async function getTmdbBrowse(mediaType: 'movie' | 'tv'): Promise<TmdbHomeData> {
+  const rows: Array<{ title: string; path: string }> = mediaType === 'movie'
+    ? [
+        { title: 'Популярные фильмы', path: 'movie/popular' },
+        { title: 'Сейчас в кино', path: 'movie/now_playing' },
+        { title: 'Лучшие фильмы', path: 'movie/top_rated' },
+        { title: 'Боевики', path: 'discover/movie?with_genres=28&sort_by=popularity.desc' },
+        { title: 'Фантастика', path: 'discover/movie?with_genres=878&sort_by=popularity.desc' },
+        { title: 'Комедии', path: 'discover/movie?with_genres=35&sort_by=popularity.desc' }
+      ]
+    : [
+        { title: 'Популярные сериалы', path: 'tv/popular' },
+        { title: 'Сейчас в эфире', path: 'tv/airing_today' },
+        { title: 'Лучшие сериалы', path: 'tv/top_rated' },
+        { title: 'Боевики и приключения', path: 'discover/tv?with_genres=10759&sort_by=popularity.desc' },
+        { title: 'Фантастика и фэнтези', path: 'discover/tv?with_genres=10765&sort_by=popularity.desc' },
+        { title: 'Комедии', path: 'discover/tv?with_genres=35&sort_by=popularity.desc' }
+      ]
+
+  const loadedRows = await Promise.all(rows.map(async (row) => {
+    const response = await request<TmdbListResponse>(row.path)
+    return {
+      id: mediaType === 'movie' ? 'movies' as const : 'tv' as const,
+      title: row.title,
+      items: Array.isArray(response.results)
+        ? response.results.filter((item) => item && Number.isFinite(item.id)).map((item) => ({ ...item, media_type: mediaType }))
+        : []
+    }
+  }))
+  return { rows: loadedRows, updatedAt: Date.now() }
+}
+
 export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Promise<TmdbDetails> {
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new Error('Некорректный идентификатор фильма или сериала.')
@@ -127,6 +159,10 @@ ipcMain.handle('tmdb:get-category', (_event, category: unknown, page: unknown) =
     throw new Error('Неизвестная категория TMDB.')
   }
   return getTmdbCategory(category, Number(page))
+})
+ipcMain.handle('tmdb:get-browse', (_event, mediaType: unknown) => {
+  if (mediaType !== 'movie' && mediaType !== 'tv') throw new Error('Неизвестный тип каталога TMDB.')
+  return getTmdbBrowse(mediaType)
 })
 ipcMain.handle('tmdb:get-details', (_event, id: unknown, mediaType: unknown) => {
   if (mediaType !== 'movie' && mediaType !== 'tv') {
