@@ -341,10 +341,9 @@ button { color: inherit; }
 }
 
 
-/* Center the Hero actions along the bottom content axis. */
-.hero__content {
-  width: 100%;
-}
-.hero__actions {
-  align-self: center;
+/* Center the Hero slide indicators at the bottom edge. */
+.hero__indicators {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
 }
