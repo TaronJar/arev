@@ -693,15 +693,19 @@ export default function HomeView() {
     setTorrentError('')
     setTorrentResults([])
     try {
-      const queries = manualQuery !== undefined ? [query] : [...new Set([query, [title, year].filter(Boolean).join(' '), original && year ? original + ' ' + year : original].filter(Boolean))]
-      const settled = await Promise.allSettled(queries.map((entry) => window.arev.searchTorrents(entry, { baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey })))
-      const successful = settled.filter((result): result is PromiseFulfilledResult<TorrentResult[]> => result.status === 'fulfilled').flatMap((result) => result.value)
-      if (!successful.length && settled.length) {
-        const failed = settled.find((result): result is PromiseRejectedResult => result.status === 'rejected')
-        if (failed) throw failed.reason
-      }
+      const isSerial = (details?.media_type || selected.media_type) === 'tv'
+      const results = await window.arev.searchTorrents(
+        manualQuery !== undefined ? query : (original || title),
+        { baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey },
+        {
+          title: manualQuery !== undefined ? query : title,
+          titleOriginal: manualQuery !== undefined ? '' : original,
+          year,
+          isSerial
+        }
+      )
       const unique = new Map<string, TorrentResult>()
-      successful.forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
+      results.forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
       const sorted = [...unique.values()].sort((a, b) => b.seeders - a.seeders)
       setTorrentResults(sorted)
       if (!sorted.length) setTorrentError('По этому запросу раздачи не найдены.')
