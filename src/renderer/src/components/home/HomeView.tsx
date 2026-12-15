@@ -13,7 +13,12 @@ import {
   X,
   Minus,
   Square,
-  X as CloseIcon
+  X as CloseIcon,
+  Settings,
+  Pause,
+  Volume2,
+  Maximize,
+  SkipForward
 } from 'lucide-react'
 import type { TmdbCategoryId, TmdbDetails, TmdbEpisode, TmdbHomeData, TmdbMedia, TmdbSeasonDetails } from '../../../../shared/tmdb'
 import type { TorrentResult } from '../../../../shared/jacred'
@@ -196,6 +201,20 @@ function SkeletonRow({ title }: { title: string }) {
   )
 }
 
+function formatTime(seconds: number) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') }
+function getTrackOptions(tracks: unknown, type: 'audio' | 'sub') {
+  if (!Array.isArray(tracks)) return <option value={type === 'audio' ? 1 : 'no'}>{type === 'audio' ? 'По умолчанию' : 'Нет дорожек'}</option>
+  const filtered = tracks.filter((track) => track && typeof track === 'object' && (track as { type?: string }).type === type) as Array<{ id?: number; lang?: string; title?: string }>
+  return filtered.map((track) => <option key={track.id} value={track.id}>{[track.lang, track.title].filter(Boolean).join(' · ') || type + ' ' + track.id}</option>)
+}
+
+function formatTime(seconds: number) { return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0') }
+function getTrackOptions(tracks: unknown, type: 'audio' | 'sub') {
+  if (!Array.isArray(tracks)) return <option value={type === 'audio' ? 1 : 'no'}>{type === 'audio' ? 'По умолчанию' : 'Нет дорожек'}</option>
+  const filtered = tracks.filter((track) => track && typeof track === 'object' && (track as { type?: string }).type === type) as Array<{ id?: number; lang?: string; title?: string }>
+  return filtered.map((track) => <option key={track.id} value={track.id}>{[track.lang, track.title].filter(Boolean).join(' · ') || type + ' ' + track.id}</option>)
+}
+
 export default function HomeView() {
   const [data, setData] = useState<TmdbHomeData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -217,7 +236,7 @@ export default function HomeView() {
   const categoryRequestId = useRef(0)
   const categoryLoadSentinelRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
-  type NavigationEntry = { type: 'root'; scrollTop: number } | { type: 'details'; item: TmdbMedia; scrollTop: number } | { type: 'category'; category: { id: TmdbCategoryId; title: string }; scrollTop: number }
+  type NavigationEntry = { type: 'root'; scrollTop: number } | { type: 'details'; item: TmdbMedia; scrollTop: number } | { type: 'category'; category: { id: TmdbCategoryId; title: string }; scrollTop: number } | { type: 'torrents'; item: TmdbMedia; scrollTop: number }
   const navigationStack = useRef<NavigationEntry[]>([{ type: 'root', scrollTop: 0 }])
   const [navigationDepth, setNavigationDepth] = useState(0)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
@@ -244,6 +263,26 @@ export default function HomeView() {
   const [torrentResults, setTorrentResults] = useState<TorrentResult[]>([])
   const [torrentLoading, setTorrentLoading] = useState(false)
   const [torrentError, setTorrentError] = useState('')
+  const [torrentSearchOpen, setTorrentSearchOpen] = useState(false)
+  const [torrentSearchText, setTorrentSearchText] = useState('')
+  const [qualityFilter, setQualityFilter] = useState('all')
+  const [voiceFilter, setVoiceFilter] = useState('all')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const defaultServers = { jacRedUrl: 'http://127.0.0.1:9117', jacRedApiKey: '', torrServerUrl: 'http://127.0.0.1:8090', torrServerUsername: '', torrServerPassword: '' }
+  const [serverSettings, setServerSettings] = useState(() => {
+    try { return { ...defaultServers, ...JSON.parse(localStorage.getItem('arev:servers') || '{}') } }
+    catch { return defaultServers }
+  })
+  const [serverTest, setServerTest] = useState('')
+  const [torrentHash, setTorrentHash] = useState('')
+  const [torrentFiles, setTorrentFiles] = useState<Array<{ id: number; path: string; length: number }>>([])
+  const [activeTorrent, setActiveTorrent] = useState<TorrentResult | null>(null)
+  const [playerActive, setPlayerActive] = useState(false)
+  const [playerStats, setPlayerStats] = useState<Awaited<ReturnType<typeof window.arev.getPlayerStats>> | null>(null)
+  const [playerHudVisible, setPlayerHudVisible] = useState(true)
+  const [playerVolume, setPlayerVolume] = useState(100)
+  const [playerSeek, setPlayerSeek] = useState(0)
+  const playerHideTimer = useRef<number | null>(null)
   const detailsRequestId = useRef(0)
   const seasonRequestId = useRef(0)
   const detailsCloseTimer = useRef<number | null>(null)
@@ -453,6 +492,8 @@ export default function HomeView() {
     setSeasonError('')
     setTorrentResults([])
     setTorrentError('')
+    setTorrentSearchOpen(false)
+    setTorrentFiles([])
     setTorrentLoading(false)
 
     const [detailsResult, similarResult] = await Promise.allSettled([
@@ -497,17 +538,20 @@ export default function HomeView() {
       setDetailsClosing(false)
       setTorrentResults([])
       setTorrentError('')
-      if (previous.type === 'details') {
+      if (previous.type === 'details' || previous.type === 'torrents') {
+        setTorrentSearchOpen(false)
         setActiveCategory(null)
         void openDetails(previous.item, true)
         window.requestAnimationFrame(() => { if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = previous.scrollTop })
       } else if (previous.type === 'category') {
+        setTorrentSearchOpen(false)
         setSelected(null)
         setDetails(null)
         setSimilar([])
         setActiveCategory(previous.category)
         window.requestAnimationFrame(() => { if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = previous.scrollTop })
       } else {
+        setTorrentSearchOpen(false)
         setSelected(null)
         setDetails(null)
         setSimilar([])
@@ -602,38 +646,92 @@ export default function HomeView() {
     if (firstSeason) void loadSeason(firstSeason.season_number)
   }, [selected?.id, details?.id])
 
-  const findTorrents = async () => {
+  const settingsForTorr = { baseUrl: serverSettings.torrServerUrl, username: serverSettings.torrServerUsername, password: serverSettings.torrServerPassword }
+  const persistServers = (next = serverSettings) => {
+    setServerSettings(next)
+    localStorage.setItem('arev:servers', JSON.stringify(next))
+    void window.arev.saveServerSettings(next).catch((cause) => setServerTest(cause instanceof Error ? cause.message : 'Не удалось сохранить настройки.'))
+  }
+  const testServers = async (kind: 'torr' | 'jac') => {
+    setServerTest(kind === 'torr' ? 'Проверяем TorrServer…' : 'Проверяем JacRed…')
+    try {
+      if (kind === 'torr') await window.arev.testTorrServer(settingsForTorr)
+      else await window.arev.testJacRedServer({ baseUrl: serverSettings.jacRedUrl, apiKey: serverSettings.jacRedApiKey })
+      setServerTest(kind === 'torr' ? 'TorrServer доступен.' : 'JacRed доступен.')
+    } catch (cause) { setServerTest(cause instanceof Error ? cause.message : 'Проверка не пройдена.') }
+  }
+  const findTorrents = async (manualQuery?: string) => {
     if (!selected) return
+    if (!torrentSearchOpen) {
+      const current = navigationStack.current[navigationStack.current.length - 1]
+      if (current) current.scrollTop = scrollContainerRef.current?.scrollTop || 0
+      navigationStack.current.push({ type: 'torrents', item: selected, scrollTop: 0 })
+      setNavigationDepth(navigationStack.current.length - 1)
+      window.history.pushState({ arevTorrents: selected.id }, '', '#/torrents')
+      setTorrentSearchOpen(true)
+    }
+    const title = details?.title || details?.name || selected.title || selected.name || ''
+    const original = details?.original_title || details?.original_name || ''
+    const year = releaseYear(details || selected)
+    const query = (manualQuery !== undefined ? manualQuery : [title, original, year].filter(Boolean).join(' ')).trim()
+    setTorrentSearchText(query)
     setTorrentLoading(true)
     setTorrentError('')
     setTorrentResults([])
     try {
-      const results = await window.arev.searchTorrents(mediaTitle(details || selected))
-      setTorrentResults(results)
-      if (!results.length) setTorrentError('Раздачи по этому названию не найдены в JacRed.')
-    } catch (cause) {
-      setTorrentError(cause instanceof Error ? cause.message : 'Не удалось выполнить поиск в JacRed.')
-    } finally {
-      setTorrentLoading(false)
-    }
+      const queries = manualQuery !== undefined ? [query] : [...new Set([query, [title, year].filter(Boolean).join(' '), original && year ? original + ' ' + year : original].filter(Boolean))]
+      const results = await Promise.all(queries.map((entry) => window.arev.searchTorrents(entry)))
+      const unique = new Map<string, TorrentResult>()
+      results.flat().forEach((torrent) => unique.set(torrent.magnetUri || torrent.id, torrent))
+      const sorted = [...unique.values()].sort((a, b) => b.seeders - a.seeders)
+      setTorrentResults(sorted)
+      if (!sorted.length) setTorrentError('По этому запросу раздачи не найдены.')
+    } catch (cause) { setTorrentError(cause instanceof Error ? cause.message : 'Не удалось выполнить поиск JacRed.') }
+    finally { setTorrentLoading(false) }
   }
-
+  const startTorrentFile = async (hash: string, file: { id: number; path: string; length: number }, title?: string) => {
+    await window.arev.playTorrentFile(hash, title || file.path, file.id, settingsForTorr)
+    setPlayerActive(true)
+    setPlayerHudVisible(true)
+    localStorage.setItem('arev:episode:' + hash, String(file.id))
+    const saved = Number(localStorage.getItem('arev:watch:' + hash + ':' + file.id) || 0)
+    if (saved > 5) window.setTimeout(() => void window.arev.seekPlayer(saved), 2500)
+    revealPlayerHud()
+  }
   const playSelectedTorrent = async (torrent: TorrentResult) => {
-    if (!torrent.magnetUri) {
-      setTorrentError('У этой раздачи нет magnet-ссылки.')
-      return
-    }
+    if (!torrent.magnetUri) { setTorrentError('У раздачи отсутствует magnet-ссылка.'); return }
     setTorrentLoading(true)
     setTorrentError('')
+    setActiveTorrent(torrent)
     try {
-      await window.arev.playTorrent(torrent.magnetUri, torrent.title)
-      closeDetails()
-    } catch (cause) {
-      setTorrentError(cause instanceof Error ? cause.message : 'Не удалось запустить воспроизведение.')
-    } finally {
-      setTorrentLoading(false)
-    }
+      const result = await window.arev.addTorrent(torrent.magnetUri, settingsForTorr)
+      const videoFiles = result.files.filter((file) => /\\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path))
+      if (!videoFiles.length) throw new Error('В раздаче не найдено видеофайлов.')
+      setTorrentHash(result.hash)
+      setTorrentFiles(videoFiles)
+      if (videoFiles.length === 1) await startTorrentFile(result.hash, videoFiles[0], torrent.title)
+    } catch (cause) { setTorrentError(cause instanceof Error ? cause.message : 'Не удалось добавить раздачу в TorrServer.') }
+    finally { setTorrentLoading(false) }
   }
+  const revealPlayerHud = () => {
+    setPlayerHudVisible(true)
+    if (playerHideTimer.current !== null) window.clearTimeout(playerHideTimer.current)
+    playerHideTimer.current = window.setTimeout(() => setPlayerHudVisible(false), 3200)
+  }
+  const backFromPlayer = async () => {
+    await window.arev.stopPlayer()
+    setPlayerActive(false)
+    setTorrentFiles([])
+    if (navigationStack.current.length > 1) window.history.back()
+  }
+  const visibleTorrentResults = torrentResults.filter((torrent) => {
+    const title = torrent.title.toLowerCase()
+    const resolution = torrent.metadata.resolution || (title.match(/2160p|1080p|720p/i)?.[0].toLowerCase() || '')
+    const qualityOk = qualityFilter === 'all' || resolution === qualityFilter
+    const voices = torrent.metadata.voices || []
+    const voiceOk = voiceFilter === 'all' || voices.some((voice) => voice.toLowerCase().includes(voiceFilter.toLowerCase()))
+    return qualityOk && voiceOk
+  }).sort((a, b) => b.seeders - a.seeders)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -662,7 +760,7 @@ export default function HomeView() {
         detailsCloseTimer.current = null
       }
     }
-  }, [selected])
+  }, [selected, torrentSearchOpen])
 
   return (
     <div className="arev-home">
@@ -700,6 +798,7 @@ export default function HomeView() {
             <input value={search} onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)} onChange={(event) => setSearch(event.target.value)} placeholder="Поиск" aria-label="Поиск фильмов" />
             {search && <button aria-label="Очистить поиск" onClick={() => setSearch('')}><X size={16} /></button>}
           </label>
+          <button className="topbar__settings" aria-label="Настройки серверов" title="Настройки" onClick={() => setSettingsOpen(true)}><Settings size={18} /></button>
           <div className="window-controls" aria-label="Управление окном">
             <button onClick={() => window.arev.minimizeWindow()} aria-label="Свернуть"><Minus size={15} /></button>
             <button onClick={() => window.arev.toggleMaximizeWindow()} aria-label="Развернуть или восстановить"><Square size={12} /></button>
@@ -862,8 +961,7 @@ export default function HomeView() {
                 </div>
                 {detailsLoading && <div className="details-skeleton" aria-label="Загрузка информации"><span /><span /><span /></div>}
                 {detailsError && <p className="details-error">{detailsError}</p>}
-                {torrentError && <p className="details-error">{torrentError}</p>}
-                {torrentResults.length > 0 && <div className="details-torrents"><h3>Выберите раздачу</h3>{torrentResults.map((torrent) => <button className="details-torrent" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}><span className="details-torrent__main"><strong>{torrent.title}</strong><small>{torrent.tracker || torrent.category || 'Источник'} · {torrent.size ? (torrent.size / 1024 ** 3).toFixed(2) + ' ГБ' : 'Размер неизвестен'}</small></span><span className="details-torrent__seeders">{torrent.seeders} сидов</span></button>)}</div>}
+
               </div>
             </div>
             <div className="details-page__body">
@@ -887,6 +985,56 @@ export default function HomeView() {
           </section>
         </div>
       )}
+      {settingsOpen && <div className="arev-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
+        <section className="arev-settings glass-panel" role="dialog" aria-modal="true" aria-label="Настройки серверов">
+          <header><h2>Подключения</h2><button onClick={() => setSettingsOpen(false)} aria-label="Закрыть"><X size={19} /></button></header>
+          <div className="arev-settings__group"><h3>TorrServer</h3>
+            <label>Адрес сервера<input value={serverSettings.torrServerUrl} onChange={(e) => setServerSettings((s) => ({ ...s, torrServerUrl: e.target.value }))} placeholder="http://127.0.0.1:8090" /></label>
+            <div className="arev-settings__row"><label>Логин<input value={serverSettings.torrServerUsername} onChange={(e) => setServerSettings((s) => ({ ...s, torrServerUsername: e.target.value }))} /></label><label>Пароль<input type="password" value={serverSettings.torrServerPassword} onChange={(e) => setServerSettings((s) => ({ ...s, torrServerPassword: e.target.value }))} /></label></div>
+            <button className="arev-glass-button" onClick={() => void testServers('torr')}>Проверить соединение</button>
+          </div>
+          <div className="arev-settings__group"><h3>JacRed</h3>
+            <label>Адрес сервера<input value={serverSettings.jacRedUrl} onChange={(e) => setServerSettings((s) => ({ ...s, jacRedUrl: e.target.value }))} placeholder="http://127.0.0.1:9117" /></label>
+            <label>API Key<input value={serverSettings.jacRedApiKey} onChange={(e) => setServerSettings((s) => ({ ...s, jacRedApiKey: e.target.value }))} placeholder="Необязательно" /></label>
+            <button className="arev-glass-button" onClick={() => void testServers('jac')}>Проверить доступность</button>
+          </div>
+          {serverTest && <p className="arev-settings__status">{serverTest}</p>}
+          <footer><button className="arev-primary-button" onClick={() => { persistServers(); setSettingsOpen(false) }}>Сохранить</button></footer>
+        </section>
+      </div>}
+      {torrentSearchOpen && selected && <section className="torrent-search-page">
+        <header className="torrent-search-page__header"><button onClick={goBack}><ArrowLeft size={17} /> Назад</button><div><h1>Раздачи</h1><p>{mediaTitle(details || selected)}</p></div></header>
+        <form className="torrent-search-page__search" onSubmit={(e) => { e.preventDefault(); void findTorrents(torrentSearchText) }}><input value={torrentSearchText} onChange={(e) => setTorrentSearchText(e.target.value)} placeholder="Название, оригинальное название, год" /><button type="submit" disabled={torrentLoading}><Search size={17} /> Найти</button></form>
+        <div className="torrent-filters glass-panel"><label>Качество<select value={qualityFilter} onChange={(e) => setQualityFilter(e.target.value)}><option value="all">Любое</option><option value="2160p">2160p</option><option value="1080p">1080p</option><option value="720p">720p</option></select></label><label>Озвучка<select value={voiceFilter} onChange={(e) => setVoiceFilter(e.target.value)}><option value="all">Любая</option>{[...new Set(torrentResults.flatMap((t) => t.metadata.voices || []))].map((voice) => <option key={voice} value={voice}>{voice}</option>)}</select></label><span>Сортировка: <strong>по сидам</strong></span></div>
+        {torrentLoading && <div className="torrent-search-page__loading"><LoaderCircle className="spin" /> Ищем раздачи…</div>}
+        {torrentError && <p className="torrent-search-page__error">{torrentError}</p>}
+        <div className="torrent-results">{visibleTorrentResults.map((torrent) => <button className="torrent-result glass-panel" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}>
+          <div className="torrent-result__title"><strong>{torrent.title}</strong><div className="torrent-result__badges">{(torrent.metadata.resolution || torrent.title.match(/2160p|1080p|720p/i)?.[0]) && <span>{torrent.metadata.resolution || torrent.title.match(/2160p|1080p|720p/i)?.[0]}</span>}{torrent.metadata.hdr && <span>HDR</span>}{torrent.metadata.dolbyVision && <span>DV</span>}{torrent.metadata.hevc && <span>HEVC</span>}</div></div>
+          <div className="torrent-result__meta"><span>{torrent.metadata.voices?.join(', ') || 'Озвучка не указана'}</span><span>{torrent.size ? (torrent.size / 1024 ** 3).toFixed(2) + ' ГБ' : 'Размер неизвестен'}</span><span>{torrent.seeders} сидов</span><span>{torrent.tracker || torrent.category || 'Трекер не указан'}</span></div>
+        </button>)}</div>
+        {torrentFiles.length > 1 && <div className="torrent-episodes glass-panel"><h3>Выберите серию / файл</h3>{torrentFiles.map((file) => <button key={file.id} onClick={() => void startTorrentFile(torrentHash, file, activeTorrent?.title)}><Play size={15} />{file.path}<span>{file.length ? (file.length / 1024 ** 3).toFixed(2) + ' ГБ' : ''}</span></button>)}</div>}
+      </section>}
+      {playerActive && <section className="arev-player" onMouseMove={revealPlayerHud} onMouseEnter={revealPlayerHud}>
+        <canvas id="mpv-canvas" className="arev-player__canvas" />
+        {playerStats?.cache?.paused === true && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: нет данных</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
+        <div className={'arev-player__hud' + (playerHudVisible ? ' is-visible' : '')}>
+          <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{activeTorrent?.title || (selected ? mediaTitle(selected) : '')}</strong></header>
+          <footer>
+            <div className="arev-player__timeline"><span>{formatTime(Number(playerStats?.playback.time) || 0)}</span><input type="range" min="0" max={Number(playerStats?.playback.duration) || 1} value={Math.min(playerSeek, Number(playerStats?.playback.duration) || 1)} onChange={(e) => setPlayerSeek(Number(e.target.value))} onMouseUp={() => void window.arev.seekPlayer(playerSeek)} /><span>{formatTime(Number(playerStats?.playback.duration) || 0)}</span></div>
+            <div className="arev-player__controls">
+              <button onClick={() => void window.arev.togglePlayerPause()} aria-label="Пауза"><Pause /></button>
+              <button onClick={() => void window.arev.seekPlayer(Math.max(0, (Number(playerStats?.playback.time) || 0) - 10))}>−10</button>
+              <button onClick={() => void window.arev.seekPlayer((Number(playerStats?.playback.time) || 0) + 10)}>+10</button>
+              <label><Volume2 size={17} /><input type="range" min="0" max="100" value={playerVolume} onChange={(e) => { const value = Number(e.target.value); setPlayerVolume(value); void window.arev.setPlayerVolume(value) }} /></label>
+              <label>Аудио<select onChange={(e) => void window.arev.setPlayerTrack('aid', Number(e.target.value))}>{getTrackOptions(playerStats?.playback.tracks, 'audio')}</select></label>
+              <label>Субтитры<select onChange={(e) => void window.arev.setPlayerTrack('sid', e.target.value === 'no' ? 'no' : Number(e.target.value))}><option value="no">Выкл.</option>{getTrackOptions(playerStats?.playback.tracks, 'sub')}</select></label>
+              {torrentFiles.length > 1 && <button onClick={() => { const current = torrentFiles.findIndex((file) => file.id === Number(localStorage.getItem('arev:episode:' + torrentHash))); const next = torrentFiles[Math.min(torrentFiles.length - 1, Math.max(0, current + 1))]; if (next) void startTorrentFile(torrentHash, next, activeTorrent?.title) }}><SkipForward size={17} /> Следующая серия</button>}
+              <button onClick={() => void window.arev.togglePlayerFullscreen()} aria-label="Полный экран"><Maximize size={17} /></button>
+            </div>
+          </footer>
+        </div>
+      </section>}
+
 
     </div>
   )
