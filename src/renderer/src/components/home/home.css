@@ -339,3 +339,12 @@ button { color: inherit; }
 .movie-row__heading-title .movie-row__view-all {
   flex: 0 0 auto;
 }
+
+
+/* Center the Hero actions along the bottom content axis. */
+.hero__content {
+  width: 100%;
+}
+.hero__actions {
+  align-self: center;
+}
