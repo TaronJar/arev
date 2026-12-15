@@ -217,8 +217,8 @@ export default function HomeView() {
   const categoryRequestId = useRef(0)
   const categoryLoadSentinelRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
-  type NavigationEntry = { type: 'root' } | { type: 'details'; item: TmdbMedia; scrollTop: number } | { type: 'category'; category: { id: TmdbCategoryId; title: string }; scrollTop: number }
-  const navigationStack = useRef<NavigationEntry[]>([{ type: 'root' }])
+  type NavigationEntry = { type: 'root'; scrollTop: number } | { type: 'details'; item: TmdbMedia; scrollTop: number } | { type: 'category'; category: { id: TmdbCategoryId; title: string }; scrollTop: number }
+  const navigationStack = useRef<NavigationEntry[]>([{ type: 'root', scrollTop: 0 }])
   const [navigationDepth, setNavigationDepth] = useState(0)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
@@ -497,7 +497,7 @@ export default function HomeView() {
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
       if (navigationStack.current.length > 1) navigationStack.current.pop()
-      const previous = navigationStack.current[navigationStack.current.length - 1] || { type: 'root' as const }
+      const previous = navigationStack.current[navigationStack.current.length - 1] || { type: 'root' as const, scrollTop: 0 }
       setNavigationDepth(navigationStack.current.length - 1)
       detailsRequestId.current += 1
       categoryRequestId.current += 1
@@ -686,7 +686,7 @@ export default function HomeView() {
               <button key={tab} className={`main-nav__item${activeTab === tab ? ' main-nav__item--active' : ''}`} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => {
                 const container = scrollContainerRef.current
                 if (container) tabScrollPositions.current[activeTab] = container.scrollTop
-                navigationStack.current = [{ type: 'root' }]
+                navigationStack.current = [{ type: 'root', scrollTop: 0 }]
                 setNavigationDepth(0)
                 window.history.replaceState({ arevRootTab: tab }, '', '#/')
                 setActiveTab(tab)
