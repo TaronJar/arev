@@ -206,6 +206,7 @@ export default function HomeView() {
   const [torrentLoading, setTorrentLoading] = useState(false)
   const [torrentError, setTorrentError] = useState('')
   const detailsRequestId = useRef(0)
+  const seasonRequestId = useRef(0)
   const detailsCloseTimer = useRef<number | null>(null)
 
   const loadHome = async (forceRefresh = false) => {
@@ -379,6 +380,7 @@ export default function HomeView() {
     setSimilar([])
     setSimilarError('')
     setSimilarLoading(true)
+    seasonRequestId.current += 1
     setSelectedSeason(null)
     setSeasonDetails(null)
     setSeasonError('')
@@ -493,17 +495,20 @@ export default function HomeView() {
   const loadSeason = async (seasonNumber: number) => {
     if (!selected) return
     const selectedId = selected.id
+    const requestId = ++seasonRequestId.current
     setSelectedSeason(seasonNumber)
+    setSeasonDetails(null)
     setSeasonLoading(true)
     setSeasonError('')
     try {
       const result = await window.arev.getTmdbSeason(selectedId, seasonNumber)
-      if (selectedId === selected?.id) setSeasonDetails(result)
+      if (requestId === seasonRequestId.current && selectedId === selected?.id) setSeasonDetails(result)
     } catch (cause) {
+      if (requestId !== seasonRequestId.current) return
       setSeasonError(cause instanceof Error ? cause.message : 'Не удалось загрузить серии сезона.')
       setSeasonDetails(null)
     } finally {
-      setSeasonLoading(false)
+      if (requestId === seasonRequestId.current) setSeasonLoading(false)
     }
   }
 
