@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
+import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbHomeRow, TmdbMedia, TmdbSeasonDetails } from '../shared/tmdb'
 
 const API_KEY = '4ef0d7355d9ffb5151e987764708ce96'
 const API_MIRRORS = [
@@ -101,9 +101,13 @@ export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Pro
     throw new Error('Некорректный идентификатор фильма или сериала.')
   }
 
-  return request<TmdbDetails>(`${mediaType}/${id}`)
+  return request<TmdbDetails>(`${mediaType}/${id}?append_to_response=credits,videos,recommendations,release_dates,content_ratings`)
 }
 
+export async function getTmdbSeason(id: number, seasonNumber: number): Promise<TmdbSeasonDetails> {
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(seasonNumber) || seasonNumber < 0) throw new Error('Некорректный номер сезона.')
+  return request<TmdbSeasonDetails>(`tv/${id}/season/${seasonNumber}`)
+}
 export async function getTmdbSimilar(id: number, mediaType: 'movie' | 'tv'): Promise<TmdbMedia[]> {
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new Error('Некорректный идентификатор фильма или сериала.')
@@ -130,6 +134,7 @@ ipcMain.handle('tmdb:get-details', (_event, id: unknown, mediaType: unknown) => 
   }
   return getTmdbDetails(Number(id), mediaType)
 })
+ipcMain.handle('tmdb:get-season', (_event, id: unknown, seasonNumber: unknown) => getTmdbSeason(Number(id), Number(seasonNumber)))
 ipcMain.handle('tmdb:get-similar', (_event, id: unknown, mediaType: unknown) => {
   if (mediaType !== 'movie' && mediaType !== 'tv') {
     throw new Error('Неизвестный тип материала TMDB.')
