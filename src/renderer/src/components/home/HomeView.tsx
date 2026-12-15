@@ -275,7 +275,7 @@ export default function HomeView() {
   const activeHeroIndex = heroSlides.length ? heroIndex % heroSlides.length : 0
   const hero = heroSlides[activeHeroIndex]
   const heroSlideKeys = useMemo(() => new Set(
-    heroSlides.map((item) => `movie:${item.id}`)
+    heroSlides.map(savedKey)
   ), [heroSlides])
 
   useEffect(() => {
@@ -301,7 +301,7 @@ export default function HomeView() {
   useEffect(() => {
     setHeroIndex(0)
     setPreviousHeroIndex(null)
-  }, [data])
+  }, [data, activeTab])
 
   const heroTransitionTimeout = useRef<number | null>(null)
   const changeHero = useCallback((nextIndex: number) => {
