@@ -21,7 +21,7 @@ const inFlightRequests = new Map<string, Promise<unknown>>()
 const MAX_CACHE_ENTRIES = 300
 
 async function request<T>(path: string): Promise<T> {
-  const cacheKey = path.replace(/^\\/+/, '')
+  const cacheKey = path.replace(/^\/+/, '')
   const cached = responseCache.get(cacheKey)
   if (cached && cached.expiresAt > Date.now()) return cached.value as T
   if (cached) responseCache.delete(cacheKey)
