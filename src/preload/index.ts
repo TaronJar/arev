@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('arev', {
   toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
   getTmdbHome: (forceRefresh = false) => ipcRenderer.invoke('tmdb:get-home', forceRefresh),
+  getTmdbCategory: (category: 'trending' | 'movies' | 'tv', page: number) => ipcRenderer.invoke('tmdb:get-category', category, page),
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
   getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-similar', id, mediaType),
   searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
