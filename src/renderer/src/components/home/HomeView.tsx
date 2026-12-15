@@ -439,7 +439,7 @@ export default function HomeView() {
         setSimilar([])
         setTorrentResults([])
         setDetailsClosing(false)
-        openCategory(state.arevCategory, true)
+        setActiveCategory(state.arevCategory)
         return
       }
       categoryRequestId.current += 1
@@ -498,7 +498,7 @@ export default function HomeView() {
     setSeasonError('')
     try {
       const result = await window.arev.getTmdbSeason(selectedId, seasonNumber)
-      if (selectedId === selected.id) setSeasonDetails(result)
+      if (selectedId === selected?.id) setSeasonDetails(result)
     } catch (cause) {
       setSeasonError(cause instanceof Error ? cause.message : 'Не удалось загрузить серии сезона.')
       setSeasonDetails(null)
