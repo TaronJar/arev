@@ -217,6 +217,9 @@ export default function HomeView() {
   const categoryRequestId = useRef(0)
   const categoryLoadSentinelRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
+  type NavigationEntry = { type: 'root' } | { type: 'details'; item: TmdbMedia; scrollTop: number } | { type: 'category'; category: { id: TmdbCategoryId; title: string }; scrollTop: number }
+  const navigationStack = useRef<NavigationEntry[]>([{ type: 'root' }])
+  const [navigationDepth, setNavigationDepth] = useState(0)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [detailsBackdropLoaded, setDetailsBackdropLoaded] = useState(false)
@@ -393,6 +396,10 @@ export default function HomeView() {
 
   const openCategory = (shelf: Pick<Shelf, 'id' | 'title'>, fromHistory = false) => {
     if (!fromHistory) {
+      const current = navigationStack.current[navigationStack.current.length - 1]
+      if (current) current.scrollTop = scrollContainerRef.current?.scrollTop || 0
+      navigationStack.current.push({ type: 'category', category: { id: shelf.id, title: shelf.title }, scrollTop: 0 })
+      setNavigationDepth(navigationStack.current.length - 1)
       window.history.pushState({ arevCategory: { id: shelf.id, title: shelf.title } }, '', `#/category/${shelf.id}`)
     }
     setActiveCategory({ id: shelf.id, title: shelf.title })
@@ -428,7 +435,14 @@ export default function HomeView() {
 
   const openDetails = async (item: TmdbMedia, fromHistory = false) => {
     const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
-    if (!fromHistory) window.history.pushState({ arevDetails: item }, '', `#/details/${mediaType}/${item.id}`)
+    const current = navigationStack.current[navigationStack.current.length - 1]
+    if (!fromHistory) {
+      if (current?.type === 'details' && current.item.id === item.id && (current.item.media_type || (current.item.name ? 'tv' : 'movie')) === mediaType) return
+      if (current) current.scrollTop = scrollContainerRef.current?.scrollTop || 0
+      navigationStack.current.push({ type: 'details', item, scrollTop: 0 })
+      setNavigationDepth(navigationStack.current.length - 1)
+      window.history.pushState({ arevDetails: item }, '', `#/details/${mediaType}/${item.id}`)
+    }
     const requestId = ++detailsRequestId.current
     if (detailsCloseTimer.current !== null) window.clearTimeout(detailsCloseTimer.current)
     setDetailsClosing(false)
@@ -472,51 +486,47 @@ export default function HomeView() {
     setSimilarLoading(false)
   }
 
-  const closeDetails = () => {
-    if (!selected) return
-    if (window.location.hash.startsWith('#/details/')) {
-      window.history.back()
-      return
-    }
-    detailsRequestId.current += 1
-    setSelected(null)
-    setDetails(null)
-    setSimilar([])
-    setTorrentResults([])
-    setDetailsClosing(false)
+  const goBack = () => {
+    if (navigationStack.current.length <= 1) return
+    window.history.back()
   }
+
+  const closeDetails = goBack
+
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
-      const state = event.state as { arevDetails?: TmdbMedia; arevCategory?: { id: TmdbCategoryId; title: string } } | null
-      const item = state?.arevDetails
-      if (item) {
-        void openDetails(item, true)
-        return
-      }
-      if (state?.arevCategory) {
-        detailsRequestId.current += 1
+      if (navigationStack.current.length > 1) navigationStack.current.pop()
+      const previous = navigationStack.current[navigationStack.current.length - 1] || { type: 'root' as const }
+      setNavigationDepth(navigationStack.current.length - 1)
+      detailsRequestId.current += 1
+      categoryRequestId.current += 1
+      setDetailsClosing(false)
+      setTorrentResults([])
+      setTorrentError('')
+      if (previous.type === 'details') {
+        setActiveCategory(null)
+        void openDetails(previous.item, true)
+      } else if (previous.type === 'category') {
         setSelected(null)
         setDetails(null)
         setSimilar([])
-        setTorrentResults([])
-        setDetailsClosing(false)
-        setActiveCategory(state.arevCategory)
-        return
+        setActiveCategory(previous.category)
+        window.requestAnimationFrame(() => { if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = previous.scrollTop })
+      } else {
+        setSelected(null)
+        setDetails(null)
+        setSimilar([])
+        setActiveCategory(null)
+        const state = event.state as { arevRootTab?: 'home' | 'movies' | 'tv' | 'list' } | null
+        if (state?.arevRootTab) setActiveTab(state.arevRootTab)
+        window.requestAnimationFrame(() => { if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = previous.scrollTop || 0 })
       }
-      categoryRequestId.current += 1
-      setActiveCategory(null)
-      setCategoryItems([])
-      detailsRequestId.current += 1
-      setSelected(null)
-      setDetails(null)
-      setSimilar([])
-      setTorrentResults([])
-      setDetailsClosing(false)
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  })
+  }, [])
+
 
   useEffect(() => {
     if (!activeCategory || selected) return
@@ -643,17 +653,27 @@ export default function HomeView() {
   }
 
   useEffect(() => {
-    if (!selected) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeDetails()
+      if ((event.key === 'Escape' && navigationStack.current.length > 1) || (event.altKey && event.key === 'ArrowLeft' && navigationStack.current.length > 1)) {
+        event.preventDefault()
+        goBack()
+      }
+    }
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.button === 3 && navigationStack.current.length > 1) {
+        event.preventDefault()
+        goBack()
+      }
     }
     const scrollContainer = scrollContainerRef.current
     const previousOverflow = scrollContainer?.style.overflowY ?? ''
     if (scrollContainer) scrollContainer.style.overflowY = 'hidden'
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('mousedown', onMouseDown)
     return () => {
       if (scrollContainer) scrollContainer.style.overflowY = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('mousedown', onMouseDown)
       if (detailsCloseTimer.current !== null) {
         window.clearTimeout(detailsCloseTimer.current)
         detailsCloseTimer.current = null
@@ -676,6 +696,9 @@ export default function HomeView() {
               <button key={tab} className={`main-nav__item${activeTab === tab ? ' main-nav__item--active' : ''}`} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => {
                 const container = scrollContainerRef.current
                 if (container) tabScrollPositions.current[activeTab] = container.scrollTop
+                navigationStack.current = [{ type: 'root' }]
+                setNavigationDepth(0)
+                window.history.replaceState({ arevRootTab: tab }, '', '#/')
                 setActiveTab(tab)
                 setActiveCategory(null)
                 setSearch('')
@@ -801,7 +824,7 @@ export default function HomeView() {
               ) : activeCategory ? (
                 <section className="category-page">
                   <div className="category-page__heading">
-                    <button className="category-page__back" onClick={() => window.history.back()}><ChevronLeft size={18} /> Назад</button>
+                    {navigationDepth > 0 && <button className="category-page__back" onClick={goBack}><ChevronLeft size={18} /> Назад</button>}
                     <h1>{activeCategory.title}</h1>
                     <span>{categoryItems.length ? `${categoryItems.length} материалов` : ''}</span>
                   </div>
@@ -836,7 +859,7 @@ export default function HomeView() {
             <div className="details-page__hero">
               {mediaDetails.backdrop_path && <img className={`details-page__backdrop${detailsBackdropLoaded ? ' is-loaded' : ''}`} src={backdropUrl(mediaDetails.backdrop_path)} alt="" onLoad={() => setDetailsBackdropLoaded(true)} />}
               <div className="details-page__backdrop-shade" />
-              <button className="details-page__back" onClick={closeDetails}><ArrowLeft size={17} /> Назад</button>
+              {navigationDepth > 0 && <button className="details-page__back" onClick={goBack}><ArrowLeft size={17} /> Назад</button>}
               <div className="details-page__hero-content">
                 <span className="details-page__kind">{mediaType === 'movie' ? 'ФИЛЬМ' : 'СЕРИАЛ'}</span>
                 <h1>{mediaTitle(mediaDetails)}</h1>
