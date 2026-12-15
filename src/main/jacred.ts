@@ -148,6 +148,9 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
       if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
       errors.push('Неизвестная структура JSON')
     } catch (error) {
+      if (error instanceof Error && error.message.startsWith('JacRed временно ограничил частоту запросов')) {
+        throw error
+      }
       errors.push(error instanceof Error ? error.message : 'Ошибка соединения')
     }
   }
