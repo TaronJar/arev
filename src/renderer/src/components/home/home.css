@@ -327,3 +327,5 @@ button { color: inherit; }
   .category-grid { grid-template-columns: repeat(auto-fill, minmax(0, 1fr)); }
   .category-grid .movie-card { width: 100%; min-width: 0; }
 }
+
+.category-page__load-sentinel { width: 100%; height: 1px; pointer-events: none; }
