@@ -100,7 +100,13 @@ export async function getTmdbCategory(category: TmdbCategoryId, page: number): P
 
   let path: string
   let mediaType: 'movie' | 'tv' | undefined
-  if (category.startsWith('genre:movie:') || category.startsWith('genre:tv:')) {
+  if (category.startsWith('collection:movie:') || category.startsWith('collection:tv:')) {
+    const [, kind, collection] = category.split(':')
+    const allowed = kind === 'movie' ? ['popular', 'now_playing', 'top_rated'] : ['popular', 'airing_today', 'top_rated']
+    if ((kind !== 'movie' && kind !== 'tv') || !allowed.includes(collection)) throw new Error('Некорректная подборка каталога.')
+    mediaType = kind
+    path = `${kind}/${collection}?page=${page}`
+  } else if (category.startsWith('genre:movie:') || category.startsWith('genre:tv:')) {
     const [, kind, rawGenre] = category.split(':')
     const genreId = Number(rawGenre)
     if ((kind !== 'movie' && kind !== 'tv') || !Number.isSafeInteger(genreId) || genreId <= 0) {
@@ -128,14 +134,14 @@ export async function getTmdbCategory(category: TmdbCategoryId, page: number): P
 export async function getTmdbBrowse(mediaType: 'movie' | 'tv'): Promise<TmdbHomeData> {
   const baseRows = mediaType === 'movie'
     ? [
-        { id: 'movies' as const, title: 'Популярные фильмы', path: 'movie/popular' },
-        { id: 'movies' as const, title: 'Сейчас в кино', path: 'movie/now_playing' },
-        { id: 'movies' as const, title: 'Лучшие фильмы', path: 'movie/top_rated' }
+        { id: 'collection:movie:popular' as TmdbCategoryId, title: 'Популярные фильмы', path: 'movie/popular' },
+        { id: 'collection:movie:now_playing' as TmdbCategoryId, title: 'Сейчас в кино', path: 'movie/now_playing' },
+        { id: 'collection:movie:top_rated' as TmdbCategoryId, title: 'Лучшие фильмы', path: 'movie/top_rated' }
       ]
     : [
-        { id: 'tv' as const, title: 'Популярные сериалы', path: 'tv/popular' },
-        { id: 'tv' as const, title: 'Сейчас в эфире', path: 'tv/airing_today' },
-        { id: 'tv' as const, title: 'Лучшие сериалы', path: 'tv/top_rated' }
+        { id: 'collection:tv:popular' as TmdbCategoryId, title: 'Популярные сериалы', path: 'tv/popular' },
+        { id: 'collection:tv:airing_today' as TmdbCategoryId, title: 'Сейчас в эфире', path: 'tv/airing_today' },
+        { id: 'collection:tv:top_rated' as TmdbCategoryId, title: 'Лучшие сериалы', path: 'tv/top_rated' }
       ]
   const genres = mediaType === 'movie'
     ? [
@@ -203,7 +209,8 @@ ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(f
 ipcMain.handle('tmdb:get-category', (_event, category: unknown, page: unknown) => {
   const validBaseCategory = category === 'trending' || category === 'movies' || category === 'tv'
   const validGenreCategory = typeof category === 'string' && /^genre:(movie|tv):\\d+$/.test(category)
-  if (!validBaseCategory && !validGenreCategory) {
+  const validCollectionCategory = typeof category === 'string' && /^collection:(movie|tv):(popular|now_playing|airing_today|top_rated)$/.test(category)
+  if (!validBaseCategory && !validGenreCategory && !validCollectionCategory) {
     throw new Error('Неизвестная категория TMDB.')
   }
   return getTmdbCategory(category as TmdbCategoryId, Number(page))
