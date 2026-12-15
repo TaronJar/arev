@@ -344,24 +344,17 @@ export default function HomeView() {
 
   const visibleShelves = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('ru')
-    const shownInEarlierShelves = new Set<string>()
 
     return shelves
-      .map((shelf) => {
+      .map((shelf, index) => {
         const items = shelf.items.filter((item) => {
           const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
           const itemKey = `${mediaType}:${item.id}`
-          const isHeroDuplicate = (shelf.id === 'trending' || (activeTab !== 'home' && shelf === shelves[0])) && heroSlideKeys.has(itemKey)
+          const isHeroDuplicate = (shelf.id === 'trending' || (activeTab !== 'home' && index === 0)) && heroSlideKeys.has(itemKey)
           const matchesType = activeTab === 'movies' ? mediaType === 'movie' : activeTab === 'tv' ? mediaType === 'tv' : true
           const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
-          return matchesType && !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
+          return matchesType && !isHeroDuplicate && matchesSearch
         })
-
-        items.forEach((item) => {
-          const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
-          shownInEarlierShelves.add(`${mediaType}:${item.id}`)
-        })
-
         return { ...shelf, items }
       })
       .filter((shelf) => shelf.items.length > 0)
@@ -876,20 +869,20 @@ export default function HomeView() {
             <div className="details-page__body">
               <div className="details-page__columns">
                 <main className="details-page__main">
-                  <section className="details-section"><h2>О фильме</h2><p className="details-page__overview">{mediaDetails.overview || 'Описание пока недоступно.'}</p></section>
+                  {mediaDetails.overview && <section className="details-section"><h2>О фильме</h2><p className="details-page__overview">{mediaDetails.overview}</p></section>}
                   {mediaType === 'tv' && seasons.length > 0 ? (
                     <section className="details-section details-episodes">
                       <div className="details-section__heading"><h2>Серии</h2><select value={selectedSeason ?? seasons.find((season) => season.season_number > 0)?.season_number ?? seasons[0].season_number} onChange={(event) => void loadSeason(Number(event.target.value))}>{seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || 'Сезон ' + season.season_number}</option>)}</select></div>
                       {seasonLoading && <div className="details-skeleton details-skeleton--episodes"><span /><span /></div>}
                       {seasonError && <p className="details-error">{seasonError}</p>}
-                      {seasonDetails?.episodes?.map((episode: TmdbEpisode) => <article className="details-episode" key={episode.id}>{episode.still_path ? <img src={stillUrl(episode.still_path)} alt="" loading="lazy" /> : <div className="details-episode__placeholder" />}<div className="details-episode__info"><div className="details-episode__heading"><strong>{episode.episode_number}. {episode.name}</strong>{episode.runtime ? <span>{episode.runtime} мин.</span> : null}</div><p>{episode.overview || 'Описание серии пока недоступно.'}</p></div></article>)}
+                      {seasonDetails?.episodes?.map((episode: TmdbEpisode) => <article className="details-episode" key={episode.id}>{episode.still_path && <img src={stillUrl(episode.still_path)} alt="" loading="lazy" />}<div className="details-episode__info"><div className="details-episode__heading"><strong>{episode.episode_number}. {episode.name}</strong>{episode.runtime ? <span>{episode.runtime} мин.</span> : null}</div>{episode.overview && <p>{episode.overview}</p>}</div></article>)}
                     </section>
                   ) : null}
                 </main>
-                <aside className="details-page__sidebar"><section className="details-section"><h2>Информация</h2><dl className="details-facts"><div><dt>Режиссёр</dt><dd>{director?.name || 'Не указан'}</dd></div><div><dt>В ролях</dt><dd>{mainCast.length ? mainCast.slice(0, 6).map((person) => person.name).join(', ') : 'Нет данных'}</dd></div><div><dt>Жанры</dt><dd>{details?.genres?.map((genre) => genre.name).join(', ') || 'Не указаны'}</dd></div><div><dt>Страна</dt><dd>{details?.production_countries?.map((country) => country.name).join(', ') || 'Не указана'}</dd></div></dl></section></aside>
+                {(director?.name || mainCast.length || details?.genres?.length || details?.production_countries?.length) ? <aside className="details-page__sidebar"><section className="details-section"><h2>Информация</h2><dl className="details-facts">{director?.name && <div><dt>Режиссёр</dt><dd>{director.name}</dd></div>}{mainCast.length > 0 && <div><dt>В ролях</dt><dd>{mainCast.slice(0, 6).map((person) => person.name).join(', ')}</dd></div>}{details?.genres?.length ? <div><dt>Жанры</dt><dd>{details.genres.map((genre) => genre.name).join(', ')}</dd></div> : null}{details?.production_countries?.length ? <div><dt>Страна</dt><dd>{details.production_countries.map((country) => country.name).join(', ')}</dd></div> : null}</dl></section></aside> : null}
               </div>
-              {mainCast.length > 0 && <section className="details-section details-cast"><h2>Актёры</h2><div className="details-cast__rail">{mainCast.map((person) => <article className="details-cast-card" key={person.id}>{person.profile_path ? <img src={profileUrl(person.profile_path)} alt="" loading="lazy" /> : <div className="details-cast-card__placeholder" />}<strong>{person.name}</strong><span>{person.character || 'В ролях'}</span></article>)}</div></section>}
-              <section className="details-section details-recommendations"><h2>Рекомендации</h2>{similarLoading ? <div className="details-skeleton details-skeleton--cards"><span /><span /><span /><span /></div> : similarError ? <p className="details-error">{similarError}</p> : similar.length ? <div className="details-recommendations__rail">{similar.map((item) => <button className="details-recommendation-card" key={(item.media_type || mediaType) + ':' + item.id} onClick={() => void openDetails(item)}>{item.poster_path ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" /> : <span className="details-recommendation-card__placeholder">{mediaTitle(item)}</span>}<strong>{mediaTitle(item)}</strong><span>{releaseYear(item)}{item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : ''}</span></button>)}</div> : <p className="details-page__empty">Рекомендаций пока нет.</p>}</section>
+              {mainCast.length > 0 && <section className="details-section details-cast"><h2>Актёры</h2><div className="details-cast__rail">{mainCast.map((person) => <article className="details-cast-card" key={person.id}>{person.profile_path && <img src={profileUrl(person.profile_path)} alt="" loading="lazy" />}<strong>{person.name}</strong><span>{person.character || 'В ролях'}</span></article>)}</div></section>}
+              <section className="details-section details-recommendations"><h2>Рекомендации</h2>{similarLoading ? <div className="details-skeleton details-skeleton--cards"><span /><span /><span /><span /></div> : similarError ? <p className="details-error">{similarError}</p> : similar.length ? <div className="details-recommendations__rail">{similar.map((item) => <button className="details-recommendation-card" key={(item.media_type || mediaType) + ':' + item.id} onClick={() => void openDetails(item)}>{item.poster_path && <img src={cardUrl(item.poster_path)} alt="" loading="lazy" />}<strong>{mediaTitle(item)}</strong><span>{releaseYear(item)}{item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : ''}</span></button>)}</div> : null}</section>
             </div>
           </section>
         </div>
