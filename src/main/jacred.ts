@@ -66,7 +66,7 @@ function normalizeItem(value: unknown, index: number): TorrentResult | null {
   const title = str(item.Title ?? item.title ?? item.name)
   if (!title) return null
   const tracker = str(item.Tracker ?? item.tracker ?? item.indexer ?? item.source)
-  const magnetUri = str(item.MagnetUri ?? item.magnetUri ?? item.magnet ?? item.download)
+  const magnetUri = str(item.MagnetUri ?? item.Magnet ?? item.magnetUri ?? item.magnet ?? item.download)
   const size = num(item.Size ?? item.size ?? item.length)
   const seeders = num(item.Seeders ?? item.seeders ?? item.seedersCount)
   const peers = num(item.Peers ?? item.peers ?? item.leechers)
@@ -137,7 +137,7 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
       try { payload = JSON.parse(body) } catch { errors.push('Не удалось разобрать JSON'); continue }
       const root = record(payload)
       const nested = record(root?.data)
-      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? (Array.isArray(root?.data) ? root.data : nested?.Results ?? nested?.results ?? nested?.torrents)
+      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? root?.items ?? (Array.isArray(root?.data) ? root.data : nested?.Results ?? nested?.results ?? nested?.torrents ?? nested?.items)
       if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
       errors.push('Неизвестная структура JSON')
     } catch (error) {
