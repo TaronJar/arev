@@ -4,6 +4,10 @@ export interface JacRedMetadata {
   voices: string[]
   contentTypes: string[]
   sizeName?: string
+  resolution?: string
+  hdr?: boolean
+  dolbyVision?: boolean
+  hevc?: boolean
 }
 
 export interface TorrentResult {
@@ -18,4 +22,10 @@ export interface TorrentResult {
   downloadUrl: string
   infoUrl: string
   metadata: JacRedMetadata
+}
+
+export interface TorrServerFile {
+  id: number
+  path: string
+  length: number
 }
