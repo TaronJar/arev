@@ -728,7 +728,7 @@ export default function HomeView() {
   }
   const visibleTorrentResults = torrentResults.filter((torrent) => {
     const title = torrent.title.toLowerCase()
-    const resolution = torrent.metadata.resolution || (title.match(/2160p|1080p|720p/i)?.[0].toLowerCase() || '')
+    const resolution = torrent.metadata.resolution || ((title.match(/2160p|4k|1080p|720p/i)?.[0].toLowerCase() === '4k' ? '2160p' : title.match(/2160p|4k|1080p|720p/i)?.[0].toLowerCase()) || '')
     const qualityOk = qualityFilter === 'all' || resolution === qualityFilter
     const voices = torrent.metadata.voices || []
     const voiceOk = voiceFilter === 'all' || voices.some((voice) => voice.toLowerCase().includes(voiceFilter.toLowerCase()))
@@ -1038,7 +1038,7 @@ export default function HomeView() {
         {torrentLoading && <div className="torrent-search-page__loading"><LoaderCircle className="spin" /> Ищем раздачи…</div>}
         {torrentError && <p className="torrent-search-page__error">{torrentError}</p>}
         <div className="torrent-results">{visibleTorrentResults.map((torrent) => <button className="torrent-result glass-panel" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}>
-          <div className="torrent-result__title"><strong>{torrent.title}</strong><div className="torrent-result__badges">{(torrent.metadata.resolution || torrent.title.match(/2160p|1080p|720p/i)?.[0]) && <span>{torrent.metadata.resolution || torrent.title.match(/2160p|1080p|720p/i)?.[0]}</span>}{torrent.metadata.hdr && <span>HDR</span>}{torrent.metadata.dolbyVision && <span>DV</span>}{torrent.metadata.hevc && <span>HEVC</span>}</div></div>
+          <div className="torrent-result__title"><strong>{torrent.title}</strong><div className="torrent-result__badges">{(torrent.metadata.resolution || torrent.title.match(/2160p|4k|1080p|720p/i)?.[0]) && <span>{torrent.metadata.resolution || torrent.title.match(/2160p|1080p|720p/i)?.[0]}</span>}{torrent.metadata.hdr && <span>HDR</span>}{torrent.metadata.dolbyVision && <span>DV</span>}{torrent.metadata.hevc && <span>HEVC</span>}</div></div>
           <div className="torrent-result__meta"><span>{torrent.metadata.voices?.join(', ') || 'Озвучка не указана'}</span><span>{torrent.size ? (torrent.size / 1024 ** 3).toFixed(2) + ' ГБ' : 'Размер неизвестен'}</span><span>{torrent.seeders} сидов</span><span>{torrent.tracker || torrent.category || 'Трекер не указан'}</span></div>
         </button>)}</div>
         {torrentFiles.length > 1 && <div className="torrent-episodes glass-panel"><h3>Выберите серию / файл</h3>{torrentFiles.map((file) => <button key={file.id} onClick={() => void startTorrentFile(torrentHash, file, activeTorrent?.title)}><Play size={15} />{file.path}<span>{file.length ? (file.length / 1024 ** 3).toFixed(2) + ' ГБ' : ''}</span></button>)}</div>}
