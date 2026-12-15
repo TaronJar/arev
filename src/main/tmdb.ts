@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron'
-import type { TmdbDetails, TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
+import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbHomeRow, TmdbMedia } from '../shared/tmdb'
 
 const API_KEY = '4ef0d7355d9ffb5151e987764708ce96'
 const API_MIRRORS = [
@@ -75,6 +75,27 @@ export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
   return cachedHome
 }
 
+export async function getTmdbCategory(category: TmdbCategoryId, page: number): Promise<TmdbMedia[]> {
+  if (!Number.isSafeInteger(page) || page < 1 || page > 500) {
+    throw new Error('Некорректный номер страницы каталога.')
+  }
+
+  const paths: Record<TmdbCategoryId, string> = {
+    trending: `trending/all/day?page=${page}`,
+    movies: `movie/popular?page=${page}`,
+    tv: `tv/popular?page=${page}`
+  }
+  const response = await request<TmdbListResponse>(paths[category])
+  return Array.isArray(response.results)
+    ? response.results
+      .filter((item) => item && item.media_type !== 'person' && Number.isFinite(item.id))
+      .map((item) => ({
+        ...item,
+        media_type: item.media_type || (category === 'tv' ? 'tv' : category === 'movies' ? 'movie' : undefined)
+      }))
+    : []
+}
+
 export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Promise<TmdbDetails> {
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw new Error('Некорректный идентификатор фильма или сериала.')
@@ -97,6 +118,12 @@ export async function getTmdbSimilar(id: number, mediaType: 'movie' | 'tv'): Pro
 }
 
 ipcMain.handle('tmdb:get-home', (_event, forceRefresh: unknown) => getTmdbHome(forceRefresh === true))
+ipcMain.handle('tmdb:get-category', (_event, category: unknown, page: unknown) => {
+  if (category !== 'trending' && category !== 'movies' && category !== 'tv') {
+    throw new Error('Неизвестная категория TMDB.')
+  }
+  return getTmdbCategory(category, Number(page))
+})
 ipcMain.handle('tmdb:get-details', (_event, id: unknown, mediaType: unknown) => {
   if (mediaType !== 'movie' && mediaType !== 'tv') {
     throw new Error('Неизвестный тип материала TMDB.')
