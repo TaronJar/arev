@@ -554,7 +554,7 @@ export default function HomeView() {
           </div>
         ) : (
           <>
-            {!activeCategory && (
+            {!activeCategory && !selected && (
               <section
                 className={`hero${heroHovered || selected || searchFocused || search.trim() ? ' hero--paused' : ''}`}
                 onMouseEnter={() => setHeroHovered(true)}
