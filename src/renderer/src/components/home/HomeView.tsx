@@ -585,12 +585,6 @@ export default function HomeView() {
               </div>
               {heroSlides.length > 1 && (
                 <>
-                  <button className="hero__arrow hero__arrow--left" aria-label="Предыдущий слайд" onClick={() => changeHero((activeHeroIndex - 1 + heroSlides.length) % heroSlides.length)}>
-                    <ChevronLeft size={23} />
-                  </button>
-                  <button className="hero__arrow hero__arrow--right" aria-label="Следующий слайд" onClick={() => changeHero((activeHeroIndex + 1) % heroSlides.length)}>
-                    <ChevronRight size={23} />
-                  </button>
                   <div className="hero__indicators" aria-label="Слайды баннера">
                     {heroSlides.map((slide, index) => (
                       <button
