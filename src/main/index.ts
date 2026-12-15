@@ -9,8 +9,36 @@ import './tmdb'
 
 const currentDirectory = fileURLToPath(new URL('.', import.meta.url))
 
-const defaultJacRedUrl = 'https://jac.red'
+const defaultJacRedUrl = 'http://127.0.0.1:9117'
 let jacRedBaseUrl = defaultJacRedUrl
+let jacRedApiKey = ''
+let torrServerBaseUrl = 'http://127.0.0.1:8090'
+let torrServerUsername = ''
+let torrServerPassword = ''
+
+type ServerSettings = { baseUrl?: unknown; username?: unknown; password?: unknown; apiKey?: unknown }
+function normalizeHttpUrl(value: unknown, fallback: string): string {
+  const raw = typeof value === 'string' && value.trim() ? value.trim() : fallback
+  const parsed = new URL(raw)
+  if (!['http:', 'https:'].includes(parsed.protocol)) throw new TypeError('Используйте HTTP- или HTTPS-адрес.')
+  parsed.username = ''
+  parsed.password = ''
+  return parsed.toString().replace(/\\/+$/, '')
+}
+function basicAuth(username: string, password: string): string {
+  return username ? 'Basic ' + Buffer.from(username + ':' + password).toString('base64') : ''
+}
+function serverHeaders(username: string, password: string): Record<string, string> {
+  const authorization = basicAuth(username, password)
+  return authorization ? { Authorization: authorization } : {}
+}
+function resolveTorrSettings(value?: ServerSettings) {
+  return {
+    baseUrl: normalizeHttpUrl(value?.baseUrl ?? torrServerBaseUrl, torrServerBaseUrl),
+    username: typeof value?.username === 'string' ? value.username : torrServerUsername,
+    password: typeof value?.password === 'string' ? value.password : torrServerPassword
+  }
+}
 
 function normalizeJacRedUrl(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -31,13 +59,20 @@ function normalizeJacRedUrl(value: unknown): string {
 function loadJacRedSettings() {
   const settingsPath = join(app.getPath('userData'), 'settings.json')
   try {
-    const settings = JSON.parse(readFileSync(settingsPath, 'utf8')) as { jacRedUrl?: unknown }
-    jacRedBaseUrl = normalizeJacRedUrl(settings.jacRedUrl || defaultJacRedUrl)
+    const settings = JSON.parse(readFileSync(settingsPath, 'utf8')) as { jacRedUrl?: unknown; jacRedApiKey?: unknown; torrServerUrl?: unknown; torrServerUsername?: unknown; torrServerPassword?: unknown }
+    jacRedBaseUrl = normalizeHttpUrl(settings.jacRedUrl || process.env.AREV_JACRED_URL, defaultJacRedUrl)
+    jacRedApiKey = typeof settings.jacRedApiKey === 'string' ? settings.jacRedApiKey : process.env.AREV_JACRED_API_KEY || ''
+    torrServerBaseUrl = normalizeHttpUrl(settings.torrServerUrl, 'http://127.0.0.1:8090')
+    torrServerUsername = typeof settings.torrServerUsername === 'string' ? settings.torrServerUsername : ''
+    torrServerPassword = typeof settings.torrServerPassword === 'string' ? settings.torrServerPassword : ''
   } catch {
-    jacRedBaseUrl = process.env.AREV_JACRED_URL
-      ? normalizeJacRedUrl(process.env.AREV_JACRED_URL)
-      : defaultJacRedUrl
+    jacRedBaseUrl = normalizeHttpUrl(process.env.AREV_JACRED_URL, defaultJacRedUrl)
+    jacRedApiKey = process.env.AREV_JACRED_API_KEY || ''
   }
+}
+function persistServerSettings() {
+  const settingsPath = join(app.getPath('userData'), 'settings.json')
+  writeFileSync(settingsPath, JSON.stringify({ jacRedUrl: jacRedBaseUrl, jacRedApiKey, torrServerUrl: torrServerBaseUrl, torrServerUsername, torrServerPassword }, null, 2), 'utf8')
 }
 
 let mpv: Mpv | null = null
@@ -57,67 +92,87 @@ ipcMain.handle('window:toggle-maximize', () => {
 })
 ipcMain.handle('window:close', () => mainWindow?.close())
 
-ipcMain.handle('jacred:get-settings', () => ({ baseUrl: jacRedBaseUrl }))
-
-ipcMain.handle('jacred:save-settings', (_event, value: unknown) => {
-  jacRedBaseUrl = normalizeJacRedUrl(value)
-  const settingsPath = join(app.getPath('userData'), 'settings.json')
-  writeFileSync(settingsPath, JSON.stringify({ jacRedUrl: jacRedBaseUrl }, null, 2), 'utf8')
-  return { baseUrl: jacRedBaseUrl }
+ipcMain.handle('servers:get-settings', () => ({ jacRedUrl: jacRedBaseUrl, jacRedApiKey, torrServerUrl: torrServerBaseUrl, torrServerUsername, torrServerPassword }))
+ipcMain.handle('servers:save-settings', (_event, value: ServerSettings & { jacRedUrl?: unknown; jacRedApiKey?: unknown; torrServerUrl?: unknown; torrServerUsername?: unknown; torrServerPassword?: unknown }) => {
+  jacRedBaseUrl = normalizeHttpUrl(value.jacRedUrl, defaultJacRedUrl)
+  jacRedApiKey = typeof value.jacRedApiKey === 'string' ? value.jacRedApiKey.trim() : ''
+  torrServerBaseUrl = normalizeHttpUrl(value.torrServerUrl, 'http://127.0.0.1:8090')
+  torrServerUsername = typeof value.torrServerUsername === 'string' ? value.torrServerUsername : ''
+  torrServerPassword = typeof value.torrServerPassword === 'string' ? value.torrServerPassword : ''
+  persistServerSettings()
+  return { ok: true }
+})
+ipcMain.handle('torrserver:test', async (_event, value?: ServerSettings) => {
+  const settings = resolveTorrSettings(value)
+  const response = await fetch(new URL('/echo', settings.baseUrl), { headers: serverHeaders(settings.username, settings.password), signal: AbortSignal.timeout(6000) })
+  if (!response.ok) throw new Error('TorrServer вернул HTTP ' + response.status)
+  return { ok: true, response: await response.text().catch(() => '') }
+})
+ipcMain.handle('jacred:test-server', async (_event, value: { baseUrl?: unknown; apiKey?: unknown }) => {
+  const baseUrl = normalizeHttpUrl(value?.baseUrl, defaultJacRedUrl)
+  const results = await searchJacRed('ArevConnectionCheck', baseUrl, typeof value?.apiKey === 'string' ? value.apiKey : '')
+  return { ok: true, baseUrl, resultCount: results.length }
 })
 
-ipcMain.handle('jacred:test-server', async (_event, value: unknown) => {
-  const baseUrl = normalizeJacRedUrl(value)
-  await searchJacRed('ArevConnectionCheck', baseUrl)
-  return { ok: true, baseUrl }
-})
 
-
-ipcMain.handle('player:play-torrent', async (_event, magnetValue: unknown, titleValue: unknown) => {
-  if (typeof magnetValue !== 'string' || !magnetValue.trim().toLowerCase().startsWith('magnet:?')) {
-    throw new TypeError('У этой раздачи нет корректной magnet-ссылки.')
-  }
-  if (!mpv?.getBackendInfo().initialized) throw new Error('Видеодвижок mpv не инициализирован.')
-  if (!torrServerStartup) throw new Error('TorrServer ещё не запускался.')
-  await torrServerStartup
-
-  const magnet = magnetValue.trim()
-  const title = typeof titleValue === 'string' && titleValue.trim() ? titleValue.trim() : 'Arev stream'
-  const statUrl = new URL('/stream', torrServerUrl)
-  statUrl.searchParams.set('link', magnet)
-  statUrl.searchParams.set('stat', '')
-
-  let response: Response
-  try {
-    response = await fetch(statUrl, { signal: AbortSignal.timeout(120_000) })
-  } catch (error) {
-    const reason = error instanceof Error && error.name === 'TimeoutError'
-      ? 'TorrServer не успел получить метаданные раздачи.'
-      : 'Не удалось подключиться к TorrServer.'
-    throw new Error(reason)
-  }
-  if (!response.ok) {
-    const details = await response.text().catch(() => '')
-    throw new Error('TorrServer вернул HTTP ' + response.status + (details ? ': ' + details.slice(0, 240) : '.'))
-  }
-
-  const status = await response.json() as { file_stats?: Array<{ id?: number; path?: string; length?: number }> }
-  const videoExtensions = new Set(['.mkv', '.mp4', '.avi', '.mov', '.m4v', '.webm', '.ts', '.m2ts', '.mpg', '.mpeg'])
-  const videoFile = status.file_stats?.find((file) => {
-    const extension = file.path?.toLowerCase().match(/\.[^.\\/]+$/)?.[0]
-    return Boolean(extension && videoExtensions.has(extension) && Number.isInteger(file.id))
+ipcMain.handle('player:add-torrent', async (_event, magnetValue: unknown, settingsValue?: ServerSettings) => {
+  if (typeof magnetValue !== 'string' || !magnetValue.trim().toLowerCase().startsWith('magnet:?')) throw new TypeError('Некорректная magnet-ссылка.')
+  const settings = resolveTorrSettings(settingsValue)
+  const response = await fetch(new URL('/torrents', settings.baseUrl), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...serverHeaders(settings.username, settings.password) },
+    body: JSON.stringify({ action: 'add', link: magnetValue.trim() }),
+    signal: AbortSignal.timeout(120000)
   })
-  if (!videoFile || !videoFile.id || !videoFile.path) throw new Error('В раздаче не найден подходящий видеофайл.')
-
-  const streamUrl = new URL('/stream/' + encodeURIComponent(title), torrServerUrl)
-  streamUrl.searchParams.set('link', magnet)
-  streamUrl.searchParams.set('index', String(videoFile.id))
+  if (!response.ok) throw new Error('TorrServer вернул HTTP ' + response.status + '.')
+  const body = await response.text()
+  let parsed: Record<string, unknown> = {}
+  try { parsed = JSON.parse(body) as Record<string, unknown> } catch { /* some TorrServer builds return an empty response */ }
+  const statUrl = new URL('/stream', settings.baseUrl)
+  statUrl.searchParams.set('link', typeof parsed.hash === 'string' ? parsed.hash : magnetValue.trim())
+  statUrl.searchParams.set('stat', '')
+  const statResponse = await fetch(statUrl, { headers: serverHeaders(settings.username, settings.password), signal: AbortSignal.timeout(120000) })
+  if (!statResponse.ok) throw new Error('Не удалось получить список файлов TorrServer: HTTP ' + statResponse.status)
+  const status = await statResponse.json() as { hash?: string; file_stats?: Array<{ id?: number; path?: string; length?: number }> }
+  const files = (status.file_stats || []).filter((file) => Number.isInteger(file.id) && typeof file.path === 'string').map((file) => ({ id: Number(file.id), path: String(file.path), length: Number(file.length) || 0 }))
+  const hash = status.hash || (typeof parsed.hash === 'string' ? parsed.hash : magnetValue.trim())
+  if (!files.length) throw new Error('TorrServer не вернул видеофайлы раздачи.')
+  return { hash, files }
+})
+ipcMain.handle('player:play-file', async (_event, linkValue: unknown, titleValue: unknown, indexValue: unknown, settingsValue?: ServerSettings) => {
+  if (typeof linkValue !== 'string' || !linkValue.trim()) throw new TypeError('Не указан торрент или hash.')
+  if (!Number.isInteger(Number(indexValue))) throw new TypeError('Не выбран видеофайл.')
+  if (!mpv?.getBackendInfo().initialized) throw new Error('Видеодвижок mpv не инициализирован.')
+  const settings = resolveTorrSettings(settingsValue)
+  const title = typeof titleValue === 'string' && titleValue.trim() ? titleValue.trim() : 'Arev stream'
+  const streamUrl = new URL('/stream/' + encodeURIComponent(title), settings.baseUrl)
+  streamUrl.searchParams.set('link', linkValue)
+  streamUrl.searchParams.set('index', String(indexValue))
   streamUrl.searchParams.set('play', '')
   const commandResult = mpv.command('loadfile', streamUrl.toString(), 'replace')
   if (commandResult < 0) throw new Error('mpv не смог открыть поток (код ' + commandResult + ').')
-  return { title, fileName: videoFile.path }
+  return { title, index: Number(indexValue) }
 })
-
+ipcMain.handle('player:play-torrent', async (_event, magnetValue: unknown, titleValue: unknown, settingsValue?: ServerSettings) => {
+  const added = await (async () => {
+    const settings = resolveTorrSettings(settingsValue)
+    const response = await fetch(new URL('/torrents', settings.baseUrl), { method: 'POST', headers: { 'Content-Type': 'application/json', ...serverHeaders(settings.username, settings.password) }, body: JSON.stringify({ action: 'add', link: magnetValue }), signal: AbortSignal.timeout(120000) })
+    if (!response.ok) throw new Error('TorrServer вернул HTTP ' + response.status)
+    const stat = new URL('/stream', settings.baseUrl); stat.searchParams.set('link', String(magnetValue)); stat.searchParams.set('stat', '')
+    const statusResponse = await fetch(stat, { headers: serverHeaders(settings.username, settings.password), signal: AbortSignal.timeout(120000) })
+    if (!statusResponse.ok) throw new Error('Не удалось получить список файлов TorrServer.')
+    const status = await statusResponse.json() as { file_stats?: Array<{ id?: number; path?: string }> }
+    const video = (status.file_stats || []).find((file) => /\\.(mkv|mp4|avi|mov|m4v|webm|ts|m2ts|mpg|mpeg)$/i.test(file.path || '') && Number.isInteger(file.id))
+    if (!video) throw new Error('В раздаче не найден видеофайл.')
+    return video
+  })()
+  const settings = resolveTorrSettings(settingsValue)
+  const stream = new URL('/stream/' + encodeURIComponent(String(titleValue || 'Arev')), settings.baseUrl)
+  stream.searchParams.set('link', String(magnetValue)); stream.searchParams.set('index', String(added.id)); stream.searchParams.set('play', '')
+  const result = mpv?.command('loadfile', stream.toString(), 'replace') ?? -1
+  if (result < 0) throw new Error('mpv не смог открыть поток.')
+  return { title: String(titleValue || 'Arev'), fileName: added.path }
+})
 
 ipcMain.handle('player:get-stats', async () => {
   const read = (name: string): unknown => {
@@ -128,13 +183,14 @@ ipcMain.handle('player:get-stats', async () => {
   let torrServerConnected = false
   let torrServerStatus: number | null = null
   try {
-    const response = await fetch(torrServerUrl, { signal: AbortSignal.timeout(800) })
+    const response = await fetch(torrServerBaseUrl, { headers: serverHeaders(torrServerUsername, torrServerPassword), signal: AbortSignal.timeout(800) })
     torrServerConnected = response.ok
     torrServerStatus = response.status
   } catch {
     // Diagnostics must never interrupt playback.
   }
   return {
+    playback: { time: read('time-pos'), duration: read('duration'), paused: read('pause'), volume: read('volume'), muted: read('mute'), tracks: read('track-list') },
     video: {
       codec: read('video-codec'), decoder: read('hwdec-current'),
       width: read('video-params/w'), height: read('video-params/h'),
@@ -180,6 +236,14 @@ ipcMain.handle('player:seek', (_event, value: unknown) => {
   mpv.command('seek', seconds, 'absolute+exact')
 })
 
+ipcMain.handle('player:set-track', (_event, kind: unknown, value: unknown) => {
+  if (!mpv?.getBackendInfo().initialized) return
+  if (kind !== 'aid' && kind !== 'sid') throw new TypeError('Неизвестный тип дорожки.')
+  const id = value === 'no' ? 'no' : Number(value)
+  if (id !== 'no' && (!Number.isInteger(id) || id < 0)) throw new TypeError('Некорректный номер дорожки.')
+  mpv.setProperty(String(kind), id)
+})
+
 ipcMain.handle('player:set-volume', (_event, value: unknown) => {
   if (!mpv?.getBackendInfo().initialized) return
   const volume = Number(value)
@@ -219,7 +283,7 @@ ipcMain.handle('jacred:search', (_event, query: unknown) => {
   if (typeof query !== 'string') {
     throw new TypeError('Поисковый запрос должен быть строкой.')
   }
-  return searchJacRed(query, jacRedBaseUrl)
+  return searchJacRed(query, jacRedBaseUrl, jacRedApiKey)
 })
 
 async function startTorrServer() {
