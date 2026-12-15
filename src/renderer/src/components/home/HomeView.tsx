@@ -694,13 +694,17 @@ export default function HomeView() {
     finally { setTorrentLoading(false) }
   }
   const startTorrentFile = async (hash: string, file: { id: number; path: string; length: number }, title?: string) => {
-    await window.arev.playTorrentFile(hash, title || file.path, file.id, settingsForTorr)
-    setPlayerActive(true)
-    setPlayerHudVisible(true)
-    localStorage.setItem('arev:episode:' + hash, String(file.id))
-    const saved = Number(localStorage.getItem('arev:watch:' + hash + ':' + file.id) || 0)
-    if (saved > 5) window.setTimeout(() => void window.arev.seekPlayer(saved), 2500)
-    revealPlayerHud()
+    try {
+      await window.arev.playTorrentFile(hash, title || file.path, file.id, settingsForTorr)
+      setPlayerActive(true)
+      setPlayerHudVisible(true)
+      localStorage.setItem('arev:episode:' + hash, String(file.id))
+      const saved = Number(localStorage.getItem('arev:watch:' + hash + ':' + file.id) || 0)
+      if (saved > 5) window.setTimeout(() => void window.arev.seekPlayer(saved), 2500)
+      revealPlayerHud()
+    } catch (cause) {
+      setTorrentError(cause instanceof Error ? cause.message : 'Не удалось открыть видео в MPV.')
+    }
   }
   const playSelectedTorrent = async (torrent: TorrentResult) => {
     if (!torrent.magnetUri) { setTorrentError('У раздачи отсутствует magnet-ссылка.'); return }
