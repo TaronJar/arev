@@ -317,7 +317,7 @@ async function startTorrServer() {
   torrServerEnv.PATH = ffmpegBinPath + delimiter + (process.env.PATH || '')
 
   try {
-    const existing = await fetch(torrServerUrl, { signal: AbortSignal.timeout(500) })
+    const existing = await fetch(torrServerUrl, { headers: serverHeaders(torrServerUsername, torrServerPassword), signal: AbortSignal.timeout(500) })
     if (existing.ok) {
       console.log('[TorrServer] Existing local server detected:', torrServerUrl)
       return
