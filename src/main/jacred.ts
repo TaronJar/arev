@@ -59,7 +59,7 @@ function normalizeItem(value: unknown, index: number): TorrentResult | null {
   const size = num(item.Size ?? item.size ?? item.length)
   const seeders = num(item.Seeders ?? item.seeders ?? item.seedersCount)
   const peers = num(item.Peers ?? item.peers ?? item.leechers)
-  const info = item.info ?? item.Info ?? item.attributes ?? item
+  const info = item.info ?? item.Info ?? item.attributes ?? { voices: item.voices, quality: item.quality, videotype: item.videotype, types: item.types }
   return {
     id: str(item.Guid ?? item.guid ?? item.id) || tracker + '-' + index + '-' + title,
     title, tracker,
@@ -122,7 +122,8 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
       let payload: unknown
       try { payload = JSON.parse(body) } catch { errors.push('Не удалось разобрать JSON'); continue }
       const root = record(payload)
-      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? root?.data
+      const nested = record(root?.data)
+      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? (Array.isArray(root?.data) ? root.data : nested?.Results ?? nested?.results ?? nested?.torrents)
       if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
       errors.push('Неизвестная структура JSON')
     } catch (error) {
