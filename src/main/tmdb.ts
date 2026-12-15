@@ -15,36 +15,53 @@ interface TmdbListResponse {
 
 let cachedHome: TmdbHomeData | null = null
 
+type CachedResponse = { value: unknown; expiresAt: number }
+const responseCache = new Map<string, CachedResponse>()
+const inFlightRequests = new Map<string, Promise<unknown>>()
+const MAX_CACHE_ENTRIES = 300
+
 async function request<T>(path: string): Promise<T> {
-  const errors: string[] = []
+  const cacheKey = path.replace(/^\\/+/, '')
+  const cached = responseCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) return cached.value as T
+  if (cached) responseCache.delete(cacheKey)
+  const pending = inFlightRequests.get(cacheKey)
+  if (pending) return pending as Promise<T>
 
-  for (const mirror of API_MIRRORS) {
-    const url = new URL(path.replace(/^\/+/, ''), mirror)
-    url.searchParams.set('api_key', API_KEY)
-    url.searchParams.set('language', 'ru-RU')
-    url.searchParams.set('include_adult', 'false')
-    url.searchParams.set('email', '')
-
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(12_000) })
-      if (!response.ok) {
-        const body = await response.text().catch(() => '')
-        const message = `HTTP ${response.status}${body ? `: ${body.slice(0, 180)}` : ''}`
-        errors.push(`${new URL(mirror).host}: ${message}`)
-        if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-          throw new Error(message)
+  const task = (async (): Promise<T> => {
+    const errors: string[] = []
+    for (const mirror of API_MIRRORS) {
+      const url = new URL(cacheKey, mirror)
+      url.searchParams.set('api_key', API_KEY)
+      url.searchParams.set('language', 'ru-RU')
+      url.searchParams.set('include_adult', 'false')
+      url.searchParams.set('email', '')
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(12_000) })
+        if (!response.ok) {
+          const body = await response.text().catch(() => '')
+          const message = `HTTP ${response.status}${body ? `: ${body.slice(0, 180)}` : ''}`
+          errors.push(`${new URL(mirror).host}: ${message}`)
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) throw new Error(message)
+          continue
         }
-        continue
+        const value = await response.json() as T
+        if (responseCache.size >= MAX_CACHE_ENTRIES) {
+          const oldestKey = responseCache.keys().next().value
+          if (oldestKey) responseCache.delete(oldestKey)
+        }
+        responseCache.set(cacheKey, { value, expiresAt: Date.now() + CACHE_TTL })
+        return value
+      } catch (error) {
+        if (error instanceof Error && /^HTTP 4/.test(error.message)) throw error
+        errors.push(`${new URL(mirror).host}: ${error instanceof Error ? error.message : 'network error'}`)
       }
-
-      return await response.json() as T
-    } catch (error) {
-      if (error instanceof Error && /^HTTP 4/.test(error.message)) throw error
-      errors.push(`${new URL(mirror).host}: ${error instanceof Error ? error.message : 'network error'}`)
     }
-  }
-
-  throw new Error('Не удалось подключиться к TMDB через доступные прокси. ' + errors.join(' | '))
+    throw new Error('Не удалось подключиться к TMDB через доступные прокси. ' + errors.join(' | '))
+  })()
+  inFlightRequests.set(cacheKey, task)
+  try { return await task }
+  finally { if (inFlightRequests.get(cacheKey) === task) inFlightRequests.delete(cacheKey) }
 }
 
 async function loadRow(
