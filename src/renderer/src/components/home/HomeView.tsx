@@ -53,17 +53,24 @@ function releaseYear(item: TmdbMedia) {
   return date ? date.slice(0, 4) : ''
 }
 
-function MovieCard({ item, onSelect, origin, onActivate }: {
+function savedKey(item: TmdbMedia) {
+  return `${item.media_type === 'tv' || item.name ? 'tv' : 'movie'}:${item.id}`
+}
+
+function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onToggleSaved }: {
   item: TmdbMedia
   onSelect: (item: TmdbMedia) => void
   origin: HoverOrigin
   onActivate: (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>) => void
+  isSaved?: boolean
+  onToggleSaved?: (item: TmdbMedia) => void
 }) {
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
   const imagePath = item.poster_path
 
   return (
+    <div className="movie-card-wrap">
     <button
       className={`movie-card movie-card--origin-${origin}`}
       onClick={() => onSelect(item)}
@@ -90,10 +97,12 @@ function MovieCard({ item, onSelect, origin, onActivate }: {
         </div>
       </div>
     </button>
+    {onToggleSaved && <button className="movie-card__save" aria-label={isSaved ? 'Убрать из моего списка' : 'Добавить в мой список'} title={isSaved ? 'Убрать из моего списка' : 'Добавить в мой список'} onClick={() => onToggleSaved(item)}>{isSaved ? <BookmarkCheck size={17} /> : <BookmarkPlus size={17} />}</button>}
+    </div>
   )
 }
 
-function MovieRow({ shelf, onSelect, onViewAll }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void; onViewAll: (shelf: Shelf) => void }) {
+function MovieRow({ shelf, onSelect, onViewAll, savedKeys, onToggleSaved }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void; onViewAll: (shelf: Shelf) => void; savedKeys: Set<string>; onToggleSaved: (item: TmdbMedia) => void }) {
   const railRef = useRef<HTMLDivElement>(null)
 
   const getHoverOrigin = (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
@@ -140,6 +149,8 @@ function MovieRow({ shelf, onSelect, onViewAll }: { shelf: Shelf; onSelect: (ite
               item={item}
               onSelect={onSelect}
               origin="center"
+              isSaved={savedKeys.has(savedKey(item))}
+              onToggleSaved={onToggleSaved}
               onActivate={(event) => {
                 const origin = getHoverOrigin(event)
                 event.currentTarget.dataset.hoverOrigin = origin
@@ -193,14 +204,20 @@ export default function HomeView() {
   const [seasonDetails, setSeasonDetails] = useState<TmdbSeasonDetails | null>(null)
   const [seasonLoading, setSeasonLoading] = useState(false)
   const [seasonError, setSeasonError] = useState('')
-  const [savedItems, setSavedItems] = useState<string[]>(() => {
+  const [savedItems, setSavedItems] = useState<TmdbMedia[]>(() => {
     try {
       const value: unknown = JSON.parse(localStorage.getItem('arev:my-list') || '[]')
-      return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
+      return Array.isArray(value) ? value.filter((entry): entry is TmdbMedia => Boolean(entry && typeof entry === 'object' && typeof (entry as TmdbMedia).id === 'number')) : []
     } catch {
       return []
     }
   })
+  const [activeTab, setActiveTab] = useState<'home' | 'movies' | 'tv' | 'list'>('home')
+  const [browseData, setBrowseData] = useState<TmdbHomeData | null>(null)
+  const [browseMediaType, setBrowseMediaType] = useState<'movie' | 'tv' | null>(null)
+  const [browseLoading, setBrowseLoading] = useState(false)
+  const [browseError, setBrowseError] = useState('')
+  const browseRequestId = useRef(0)
   const [detailsClosing, setDetailsClosing] = useState(false)
   const [torrentResults, setTorrentResults] = useState<TorrentResult[]>([])
   const [torrentLoading, setTorrentLoading] = useState(false)
@@ -234,23 +251,45 @@ export default function HomeView() {
     return () => container.removeEventListener('scroll', onScroll)
   }, [])
 
+  const catalogData = activeTab === 'home' ? data : browseMediaType === (activeTab === 'movies' ? 'movie' : 'tv') ? browseData : null
   const shelves = useMemo<Shelf[]>(() => {
-    if (!data) return []
-    return data.rows.map((row) => ({ id: row.id, title: row.title, items: row.items }))
-  }, [data])
+    if (!catalogData || activeTab === 'list') return []
+    return catalogData.rows.map((row) => ({ id: row.id, title: row.title, items: row.items }))
+  }, [catalogData, activeTab])
 
   const heroSlides = useMemo(() => {
-    const trending = data?.rows.find((row) => row.id === 'trending')?.items || []
-    return trending
-      .filter((item) => item.media_type === 'movie' && Boolean(item.backdrop_path))
+    if (activeTab === 'list') return []
+    const sourceRows = activeTab === 'home' ? catalogData?.rows.filter((row) => row.id === 'trending') || [] : catalogData?.rows.slice(0, 1) || []
+    return sourceRows.flatMap((row) => row.items)
+      .filter((item) => (activeTab === 'movies' ? item.media_type === 'movie' : activeTab === 'tv' ? item.media_type === 'tv' : item.media_type === 'movie') && Boolean(item.backdrop_path))
       .slice(0, 5)
-  }, [data])
+  }, [catalogData, activeTab])
   const activeHeroIndex = heroSlides.length ? heroIndex % heroSlides.length : 0
   const hero = heroSlides[activeHeroIndex]
   const heroSlideKeys = useMemo(() => new Set(
     heroSlides.map((item) => `movie:${item.id}`)
   ), [heroSlides])
 
+  useEffect(() => {
+    if (activeTab !== 'movies' && activeTab !== 'tv') return
+    const mediaType = activeTab === 'movies' ? 'movie' : 'tv'
+    if (browseMediaType === mediaType && browseData) return
+    const requestId = ++browseRequestId.current
+    setBrowseLoading(true)
+    setBrowseError('')
+    window.arev.getTmdbBrowse(mediaType).then((result) => {
+      if (requestId !== browseRequestId.current) return
+      setBrowseData(result)
+      setBrowseMediaType(mediaType)
+    }).catch((cause) => {
+      if (requestId !== browseRequestId.current) return
+      setBrowseError(cause instanceof Error ? cause.message : 'Не удалось загрузить каталог.')
+    }).finally(() => {
+      if (requestId === browseRequestId.current) setBrowseLoading(false)
+    })
+    return () => { browseRequestId.current += 1 }
+  }, [activeTab, browseMediaType, browseData])
+  
   useEffect(() => {
     setHeroIndex(0)
     setPreviousHeroIndex(null)
@@ -291,8 +330,9 @@ export default function HomeView() {
           const mediaType = item.media_type || (item.name ? 'tv' : 'movie')
           const itemKey = `${mediaType}:${item.id}`
           const isHeroDuplicate = shelf.id === 'trending' && heroSlideKeys.has(itemKey)
+          const matchesType = activeTab === 'movies' ? mediaType === 'movie' : activeTab === 'tv' ? mediaType === 'tv' : true
           const matchesSearch = !query || mediaTitle(item).toLocaleLowerCase('ru').includes(query)
-          return !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
+          return matchesType && !isHeroDuplicate && matchesSearch && !shownInEarlierShelves.has(itemKey)
         })
 
         items.forEach((item) => {
@@ -303,7 +343,7 @@ export default function HomeView() {
         return { ...shelf, items }
       })
       .filter((shelf) => shelf.items.length > 0)
-  }, [shelves, search, heroSlideKeys])
+  }, [shelves, search, heroSlideKeys, activeTab])
 
   const loadCategoryPage = async (category: TmdbCategoryId, page: number, append: boolean) => {
     const requestId = ++categoryRequestId.current
@@ -477,8 +517,17 @@ export default function HomeView() {
     }
   }, [savedItems])
 
-  const selectedKey = selected ? `${selected.media_type === 'tv' || selected.name ? 'tv' : 'movie'}:${selected.id}` : ''
-  const isSaved = Boolean(selectedKey && savedItems.includes(selectedKey))
+  const savedKeys = useMemo(() => new Set(savedItems.map(savedKey)), [savedItems])
+  const toggleSavedItem = (item: TmdbMedia) => {
+    const key = savedKey(item)
+    setSavedItems((current) => current.some((entry) => savedKey(entry) === key)
+      ? current.filter((entry) => savedKey(entry) !== key)
+      : [...current, item])
+  }
+  const [myListFilter, setMyListFilter] = useState<'all' | 'movie' | 'tv'>('all')
+  const filteredSavedItems = savedItems.filter((item) => myListFilter === 'all' || (myListFilter === 'tv' ? savedKey(item).startsWith('tv:') : savedKey(item).startsWith('movie:')))
+  const selectedKey = selected ? savedKey(selected) : ''
+  const isSaved = Boolean(selectedKey && savedKeys.has(selectedKey))
   const mediaType: 'movie' | 'tv' = selected && (selected.media_type === 'tv' || Boolean(selected.name)) ? 'tv' : 'movie'
   const mediaDetails = details || selected!
   const ageRating = certification(details, mediaType)
@@ -487,10 +536,8 @@ export default function HomeView() {
   const mainCast = details?.credits?.cast?.slice(0, 12) || []
   const seasons = details?.seasons || []
   const toggleSaved = () => {
-    if (!selectedKey) return
-    setSavedItems((current) => current.includes(selectedKey)
-      ? current.filter((key) => key !== selectedKey)
-      : [...current, selectedKey])
+    if (!selected) return
+    toggleSavedItem(details || selected)
   }
 
   const loadSeason = async (seasonNumber: number) => {
@@ -577,10 +624,23 @@ export default function HomeView() {
         <div className="topbar__inner">
           <a className="brand" href="#" onClick={(event) => event.preventDefault()}>Arev</a>
           <nav className="main-nav" aria-label="Основная навигация">
-            <button className="main-nav__item main-nav__item--active">Главная</button>
-            <button className="main-nav__item" onClick={() => setSearch('')}>Фильмы</button>
-            <button className="main-nav__item" onClick={() => setSearch('')}>Сериалы</button>
-            <button className="main-nav__item" onClick={() => setSearch('')}>Мой список</button>
+            {([
+              ['home', 'Главная'],
+              ['movies', 'Фильмы'],
+              ['tv', 'Сериалы'],
+              ['list', 'Мой список']
+            ] as const).map(([tab, title]) => (
+              <button key={tab} className={`main-nav__item${activeTab === tab ? ' main-nav__item--active' : ''}`} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => {
+                setActiveTab(tab)
+                setActiveCategory(null)
+                setSearch('')
+                setSelected(null)
+                setDetails(null)
+                setSimilar([])
+                setTorrentResults([])
+                if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0
+              }}>{title}</button>
+            ))}
           </nav>
           <label className="search-box">
             <Search size={18} />
@@ -612,7 +672,7 @@ export default function HomeView() {
           </div>
         ) : (
           <>
-            {!activeCategory && !selected && (
+            {!activeCategory && !selected && activeTab !== 'list' && (
               <section
                 className={`hero${heroHovered || selected || searchFocused || search.trim() ? ' hero--paused' : ''}`}
                 onMouseEnter={() => setHeroHovered(true)}
@@ -681,7 +741,11 @@ export default function HomeView() {
                   {!categoryLoading && !categoryHasMore && categoryItems.length > 0 && <p className="category-page__end">Больше материалов нет</p>}
                   {!categoryLoading && !categoryError && !categoryItems.length && <p className="category-page__end">В этой категории пока нет материалов</p>}
                 </section>
-              ) : visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.id} shelf={shelf} onSelect={(item) => void openDetails(item)} onViewAll={openCategory} />) : (
+              ) : browseLoading && activeTab !== 'home' && !catalogData ? (
+                <div className="my-list-page__empty"><LoaderCircle className="spin" size={24} /> Загружаем каталог</div>
+              ) : browseError && !catalogData ? (
+                <div className="home-error"><h2>Не удалось загрузить каталог</h2><p>{browseError}</p><button onClick={() => setBrowseMediaType(null)}>Повторить</button></div>
+              ) : visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.title} shelf={shelf} onSelect={(item) => void openDetails(item)} onViewAll={openCategory} savedKeys={savedKeys} onToggleSaved={toggleSavedItem} />) : (
                 <div className="empty-search">Ничего не найдено по запросу «{search}»</div>
               )}
             </div>
