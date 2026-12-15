@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FocusEvent, MouseEvent, WheelEvent } from 'react'
+import type { FocusEvent, MouseEvent as ReactMouseEvent, WheelEvent } from 'react'
 import {
   ChevronLeft,
   ArrowLeft,
@@ -83,7 +83,7 @@ function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onTogg
   item: TmdbMedia
   onSelect: (item: TmdbMedia) => void
   origin: HoverOrigin
-  onActivate: (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>) => void
+  onActivate: (event: ReactMouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>) => void
   isSaved?: boolean
   onToggleSaved?: (item: TmdbMedia) => void
 }) {
@@ -267,7 +267,8 @@ export default function HomeView() {
   const [torrentSort, setTorrentSort] = useState<'desc' | 'asc'>('desc')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const defaultServers = { jacRedUrl: 'http://127.0.0.1:9117', jacRedApiKey: '', torrServerUrl: 'http://127.0.0.1:8090', torrServerUsername: '', torrServerPassword: '' }
-  const [serverSettings, setServerSettings] = useState(() => {
+  type ServerSettings = typeof defaultServers
+  const [serverSettings, setServerSettings] = useState<ServerSettings>(() => {
     try { return { ...defaultServers, ...JSON.parse(localStorage.getItem('arev:servers') || '{}') } }
     catch { return defaultServers }
   })
@@ -1070,7 +1071,7 @@ export default function HomeView() {
       </section>}
       {playerActive && <section className="arev-player" onMouseMove={revealPlayerHud} onMouseEnter={revealPlayerHud}>
         <canvas id="mpv-canvas" className="arev-player__canvas" />
-        {(playerStats?.cache?.paused === true || !playerStats?.video?.codec) && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats.cache.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: {playerStats.torrServer.peers ?? 'н/д'}</span><progress max="100" value={Number(playerStats.cache.buffering) || 0} /></div>}
+        {(playerStats?.cache?.paused === true || !playerStats?.video?.codec) && <div className="arev-player__buffer"><LoaderCircle className="spin" /><strong>Буферизация TorrServer</strong><span>{(Number(playerStats?.cache?.speed) / 1024 / 1024 || 0).toFixed(2)} МБ/с</span><span>Пиры: {playerStats?.torrServer?.peers ?? 'н/д'}</span><progress max="100" value={Number(playerStats?.cache?.buffering) || 0} /></div>}
         <div className={'arev-player__hud' + (playerHudVisible ? ' is-visible' : '')}>
           <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{(activeTorrent?.title || (selected ? mediaTitle(selected) : '')) + (torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash)) ? ' · ' + torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash))?.path : '')}</strong></header>
           <footer>
