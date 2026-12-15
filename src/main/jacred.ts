@@ -1,139 +1,133 @@
 import type { JacRedMetadata, TorrentResult } from '../shared/jacred'
 
-interface JacRedInfo {
-  quality?: unknown
-  videotype?: unknown
-  voices?: unknown
-  types?: unknown
-  sizeName?: unknown
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : null
 }
-
-interface JacRedItem {
-  Title?: unknown
-  Tracker?: unknown
-  CategoryDesc?: unknown
-  Size?: unknown
-  Seeders?: unknown
-  Peers?: unknown
-  MagnetUri?: unknown
-  Details?: unknown
-  Link?: unknown
-  InfoUrl?: unknown
-  Guid?: unknown
-  info?: unknown
+function str(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number') return String(value)
+  return ''
 }
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null
-    ? value as Record<string, unknown>
-    : null
+function num(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
 }
-
-function asString(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
+function list(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((entry) => {
+    const obj = record(entry)
+    return typeof entry === 'string' ? entry.trim() : obj ? str(obj.name || obj.title || obj.value) : ''
+  }).filter(Boolean)
+  if (typeof value === 'string') return value.split(/[,;|]/).map((entry) => entry.trim()).filter(Boolean)
+  return []
 }
-
-function asNumber(value: unknown): number | undefined {
-  const number = typeof value === 'number' ? value : Number(value)
-  return Number.isFinite(number) && number > 0 ? number : undefined
+function decodeXml(value: string): string {
+  return value.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 }
-
-function asStringList(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value
-    .map((entry) => {
-      if (typeof entry === 'string') return entry.trim()
-      const record = asRecord(entry)
-      if (!record) return ''
-      return asString(record.name) || asString(record.title) || asString(record.value)
-    })
-    .filter(Boolean)
+function xmlTag(source: string, name: string): string {
+  const match = source.match(new RegExp('<(?:\\w+:)?' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?' + name + '>', 'i'))
+  return match ? decodeXml(match[1].replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1').trim()) : ''
 }
-
-function parseMetadata(value: unknown): JacRedMetadata {
-  const info = asRecord(value) as JacRedInfo | null
-  if (!info) return { voices: [], contentTypes: [] }
-
-  const quality = asNumber(info.quality)
-  const videoType = asString(info.videotype)
-  const sizeName = asString(info.sizeName)
-
+function parseInfo(value: unknown, title: string): JacRedMetadata {
+  const info = record(value) || {}
+  const raw = [title, str(info.videotype), str(info.quality)].join(' ')
+  const resolution = raw.match(/2160p|4k|1080p|720p|480p/i)?.[0]?.toLowerCase()
+  const voices = [...list(info.voices)]
+  if (!voices.length) {
+    const found = title.match(/(?:озвучк[аи]|voice|dubbing|dub|многоголос|двухголос|профессиональн\w*|любительск\w*)[^|,;]*/ig) || []
+    voices.push(...found.map((entry) => entry.trim()))
+  }
+  const flags = [str(info.videotype), title].join(' ').toUpperCase()
   return {
-    ...(quality !== undefined ? { quality } : {}),
-    ...(videoType ? { videoType } : {}),
-    voices: asStringList(info.voices),
-    contentTypes: asStringList(info.types),
-    ...(sizeName ? { sizeName } : {})
+    ...(num(info.quality) ? { quality: num(info.quality) } : {}),
+    ...(str(info.videotype) ? { videoType: str(info.videotype) } : {}),
+    voices: [...new Set(voices)],
+    contentTypes: list(info.types),
+    ...(str(info.sizeName) ? { sizeName: str(info.sizeName) } : {}),
+    resolution,
+    hdr: /\\bHDR10?\\b|HLG/.test(flags),
+    dolbyVision: /\\bDV\\b|DOLBY.?VISION/.test(flags),
+    hevc: /HEVC|H\\.?265|X265/.test(flags)
   }
 }
-
-export async function searchJacRed(query: string, configuredBaseUrl?: string): Promise<TorrentResult[]> {
-  const normalizedQuery = query.trim()
-  if (!normalizedQuery) return []
-
-  const baseUrl = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
-  const endpoint = new URL('/api/v2.0/indexers/all/results', baseUrl)
-  endpoint.searchParams.set('query', normalizedQuery)
-
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
+function normalizeItem(value: unknown, index: number): TorrentResult | null {
+  const item = record(value)
+  if (!item) return null
+  const title = str(item.Title ?? item.title ?? item.name)
+  if (!title) return null
+  const tracker = str(item.Tracker ?? item.tracker ?? item.indexer ?? item.source)
+  const magnetUri = str(item.MagnetUri ?? item.magnetUri ?? item.magnet ?? item.download)
+  const size = num(item.Size ?? item.size ?? item.length)
+  const seeders = num(item.Seeders ?? item.seeders ?? item.seedersCount)
+  const peers = num(item.Peers ?? item.peers ?? item.leechers)
+  const info = item.info ?? item.Info ?? item.attributes ?? item
+  return {
+    id: str(item.Guid ?? item.guid ?? item.id) || tracker + '-' + index + '-' + title,
+    title, tracker,
+    category: str(item.CategoryDesc ?? item.category ?? item.categoryDesc),
+    size, seeders, peers, magnetUri,
+    downloadUrl: str(item.Link ?? item.link ?? item.downloadUrl),
+    infoUrl: str(item.InfoUrl ?? item.Details ?? item.infoUrl),
+    metadata: parseInfo(info, title)
   }
-  const apiKey = process.env.AREV_JACRED_API_KEY?.trim()
-  if (apiKey) headers['X-Api-Key'] = apiKey
-
-  let response: Response
-  try {
-    response = await fetch(endpoint, {
-      headers,
-      signal: AbortSignal.timeout(20_000)
-    })
-  } catch (error) {
-    const reason = error instanceof Error && error.name === 'TimeoutError'
-      ? 'Превышено время ожидания.'
-      : 'Не удалось установить соединение.'
-    throw new Error(reason + ' Сервер JacRed: ' + baseUrl + '. Проверьте подключение или замените адрес в настройках источника.')
-  }
-
-  if (!response.ok) {
-    if (response.status === 401) {
-      throw new Error('JacRed (' + baseUrl + ') отклонил запрос. Проверьте API-ключ AREV_JACRED_API_KEY или замените адрес источника в настройках.')
-    }
-    throw new Error('Сервер JacRed (' + baseUrl + ') вернул HTTP ' + response.status + '. Проверьте его доступность или замените адрес в настройках.')
-  }
-
-  const payload: unknown = await response.json()
-  const data = asRecord(payload)
-  const items = data && Array.isArray(data.Results) ? data.Results : null
-
-  if (!items) {
-    throw new Error('JacRed вернул ответ в неизвестном формате.')
-  }
-
-  return items
-    .map((value, index): TorrentResult | null => {
-      const item = asRecord(value) as JacRedItem | null
-      if (!item) return null
-
-      const title = asString(item.Title)
-      if (!title) return null
-
-      const detailsUrl = asString(item.Details)
-      const metadata = parseMetadata(item.info)
-
-      return {
-        id: asString(item.Tracker) + '-' + index + '-' + title,
-        title,
-        tracker: asString(item.Tracker),
-        category: asString(item.CategoryDesc),
-        size: asNumber(item.Size) ?? 0,
-        seeders: asNumber(item.Seeders) ?? 0,
-        peers: asNumber(item.Peers) ?? 0,
-        magnetUri: asString(item.MagnetUri),
-        downloadUrl: asString(item.Link),
-        infoUrl: asString(item.InfoUrl) || asString(item.Guid) || detailsUrl,
-        metadata
+}
+function parseTorznab(xml: string): TorrentResult[] {
+  const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || []
+  return items.map((item, index) => {
+    const attrs = [...item.matchAll(/<attr\\s+name=["']([^"']+)["']\\s+value=["']([^"']*)["']\\s*\\/?>/gi)]
+    const attr = (name: string) => attrs.find((entry) => entry[1].toLowerCase() === name.toLowerCase())?.[2] || ''
+    const enclosure = item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] || ''
+    return normalizeItem({
+      title: xmlTag(item, 'title'),
+      guid: xmlTag(item, 'guid'),
+      link: xmlTag(item, 'link') || enclosure,
+      magnet: xmlTag(item, 'magneturl') || attr('magneturl') || (enclosure.startsWith('magnet:') ? enclosure : ''),
+      size: attr('size') || xmlTag(item, 'size'),
+      seeders: attr('seeders'), peers: attr('peers'),
+      tracker: attr('tracker') || xmlTag(item, 'jackettindexer'),
+      category: xmlTag(item, 'category'),
+      info: { voices: attr('voices'), quality: attr('quality'), videotype: attr('videotype') }
+    }, index)
+  }).filter((item): item is TorrentResult => item !== null)
+}
+async function request(url: URL, apiKey: string): Promise<Response> {
+  const headers: Record<string, string> = { Accept: 'application/json, application/xml, text/xml, */*', 'User-Agent': 'Arev/1.0' }
+  if (apiKey) { headers['X-Api-Key'] = apiKey; headers.Authorization = 'Bearer ' + apiKey }
+  return fetch(url, { headers, signal: AbortSignal.timeout(25000) })
+}
+export async function searchJacRed(query: string, configuredBaseUrl?: string, configuredApiKey = ''): Promise<TorrentResult[]> {
+  const q = query.trim()
+  if (!q) return []
+  const base = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\\/+$/, '')
+  const key = configuredApiKey.trim() || process.env.AREV_JACRED_API_KEY?.trim() || ''
+  const attempts = [
+    { path: '/api/v1.0/torrents', params: { query: q } },
+    { path: '/api/v2.0/indexers/jacred/results', params: { query: q } },
+    { path: '/api/v2.0/indexers/all/results/torznab/api', params: { t: 'search', q } },
+    { path: '/api/v2.0/indexers/all/results', params: { query: q } }
+  ]
+  const errors: string[] = []
+  for (const attempt of attempts) {
+    const url = new URL(attempt.path, base)
+    Object.entries(attempt.params).forEach(([name, value]) => url.searchParams.set(name, value))
+    try {
+      const response = await request(url, key)
+      if (!response.ok) { errors.push('HTTP ' + response.status); continue }
+      const body = await response.text()
+      if (body.trim().startsWith('<')) {
+        const results = parseTorznab(body)
+        if (results.length || /<channel|<rss|<feed/i.test(body)) return results
+        errors.push('Torznab вернул пустой или неизвестный XML')
+        continue
       }
-    })
-    .filter((item): item is TorrentResult => item !== null)
+      let payload: unknown
+      try { payload = JSON.parse(body) } catch { errors.push('Не удалось разобрать JSON'); continue }
+      const root = record(payload)
+      const raw = Array.isArray(payload) ? payload : root?.Results ?? root?.results ?? root?.torrents ?? root?.data
+      if (Array.isArray(raw)) return raw.map(normalizeItem).filter((item): item is TorrentResult => item !== null)
+      errors.push('Неизвестная структура JSON')
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : 'Ошибка соединения')
+    }
+  }
+  throw new Error('Не удалось получить результаты JacRed. ' + errors.slice(-3).join('; '))
 }
