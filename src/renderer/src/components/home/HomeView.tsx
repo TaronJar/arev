@@ -583,7 +583,7 @@ export default function HomeView() {
               )}
             </section>
 
-            <div className="home-content">
+            <div className={`home-content${activeCategory ? ' home-content--category' : ''}`}>
               {error && <div className="inline-error">{error} <button onClick={() => void loadHome(true)}>Обновить</button></div>}
               {activeCategory ? (
                 <section className="category-page">
