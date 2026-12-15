@@ -316,6 +316,16 @@ async function startTorrServer() {
   }
   torrServerEnv.PATH = ffmpegBinPath + delimiter + (process.env.PATH || '')
 
+  try {
+    const existing = await fetch(torrServerUrl, { signal: AbortSignal.timeout(500) })
+    if (existing.ok) {
+      console.log('[TorrServer] Existing local server detected:', torrServerUrl)
+      return
+    }
+  } catch {
+    // Start the bundled server when no local instance responds.
+  }
+
   console.log('[TorrServer] Starting:', executablePath)
   console.log('[TorrServer] FFmpeg tools directory:', ffmpegBinPath)
   torrServer = spawn(executablePath, [
@@ -511,10 +521,15 @@ app.whenReady().then(() => {
   loadJacRedSettings()
   initializeMpv()
   createWindow()
-  torrServerStartup = startTorrServer()
-  void torrServerStartup.catch((error: unknown) => {
-    console.error('[TorrServer] Startup failed:', error)
-  })
+  if (torrServerBaseUrl === torrServerUrl) {
+    torrServerStartup = startTorrServer()
+    void torrServerStartup.catch((error: unknown) => {
+      console.error('[TorrServer] Startup failed:', error)
+    })
+  } else {
+    torrServerStartup = Promise.resolve()
+    console.log('[TorrServer] Using configured external server:', torrServerBaseUrl)
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
