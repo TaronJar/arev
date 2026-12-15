@@ -111,7 +111,7 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
   const base = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
   const key = configuredApiKey.trim() || process.env.AREV_JACRED_API_KEY?.trim() || ''
   const attempts = [
-    { path: '/api/v1.0/torrents', params: { query: q } },
+    { path: '/api/v1.0/torrents', params: { query: q, search: q } },
     { path: '/api/v2.0/indexers/jacred/results', params: { query: q } },
     { path: '/api/v2.0/indexers/all/results/torznab/api', params: { t: 'search', q } },
     { path: '/api/v2.0/indexers/all/results', params: { query: q } }
