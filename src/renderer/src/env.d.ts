@@ -4,6 +4,7 @@ import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbMedia, TmdbSeasonDe
 export interface PlayerStatsSnapshot {
   video: { codec: unknown; decoder: unknown; width: unknown; height: unknown; fps: unknown; bitrate: unknown; pixelFormat: unknown; primaries: unknown; transfer: unknown; matrix: unknown }
   audio: { codec: unknown; sampleRate: unknown; channels: unknown }
+  playback: { time: unknown; duration: unknown; paused: unknown; volume: unknown; muted: unknown; tracks: unknown }
   cache: { duration: unknown; speed: unknown; buffering: unknown; paused: unknown; details: unknown }
   frames: { decoderDropped: unknown; dropped: unknown; outputDropped: unknown }
   render: { backend: string; adapter: string | null; sharedTexture: boolean; hdrSupported: boolean; initialized: boolean } | null
@@ -24,10 +25,13 @@ declare global {
       getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbMedia[]>
       getTmdbSeason: (id: number, seasonNumber: number) => Promise<TmdbSeasonDetails>
       searchTorrents: (query: string) => Promise<TorrentResult[]>
-      getJacRedSettings: () => Promise<{ baseUrl: string }>
-      saveJacRedSettings: (url: string) => Promise<{ baseUrl: string }>
-      testJacRedServer: (url: string) => Promise<{ ok: boolean; baseUrl: string }>
-      playTorrent: (magnet: string, title: string) => Promise<{ title: string; fileName: string }>
+      getServerSettings: () => Promise<{ jacRedUrl: string; jacRedApiKey: string; torrServerUrl: string; torrServerUsername: string; torrServerPassword: string }>
+      saveServerSettings: (settings: { jacRedUrl: string; jacRedApiKey: string; torrServerUrl: string; torrServerUsername: string; torrServerPassword: string }) => Promise<{ ok: boolean }>
+      testTorrServer: (settings: { baseUrl: string; username: string; password: string }) => Promise<{ ok: boolean; response: string }>
+      testJacRedServer: (settings: { baseUrl: string; apiKey: string }) => Promise<{ ok: boolean; baseUrl: string; resultCount: number }>
+      addTorrent: (magnet: string, settings: { baseUrl: string; username: string; password: string }) => Promise<{ hash: string; files: Array<{ id: number; path: string; length: number }> }>
+      playTorrentFile: (link: string, title: string, index: number, settings: { baseUrl: string; username: string; password: string }) => Promise<{ title: string; index: number }>
+      playTorrent: (magnet: string, title: string, settings?: unknown) => Promise<{ title: string; fileName: string }>
       stopPlayer: () => Promise<void>
       getPlayerStats: () => Promise<PlayerStatsSnapshot>
       togglePlayerPause: () => Promise<void>
