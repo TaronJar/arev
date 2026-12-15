@@ -136,7 +136,7 @@ function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onTogg
 function MovieRow({ shelf, onSelect, onViewAll, savedKeys, onToggleSaved }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void; onViewAll: (shelf: Shelf) => void; savedKeys: Set<string>; onToggleSaved: (item: TmdbMedia) => void }) {
   const railRef = useRef<HTMLDivElement>(null)
 
-  const getHoverOrigin = (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
+  const getHoverOrigin = (event: ReactMouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
     const rail = railRef.current
     if (!rail) return 'center'
 
