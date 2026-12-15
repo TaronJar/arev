@@ -25,7 +25,7 @@ function decodeXml(value: string): string {
 }
 function xmlTag(source: string, name: string): string {
   const match = source.match(new RegExp('<(?:\\w+:)?' + name + '(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?' + name + '>', 'i'))
-  return match ? decodeXml(match[1].replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1').trim()) : ''
+  return match ? decodeXml(match[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim()) : ''
 }
 function parseInfo(value: unknown, title: string): JacRedMetadata {
   const info = record(value) || {}
@@ -44,7 +44,7 @@ function parseInfo(value: unknown, title: string): JacRedMetadata {
     contentTypes: list(info.types),
     ...(str(info.sizeName) ? { sizeName: str(info.sizeName) } : {}),
     resolution,
-    hdr: /\\bHDR10?\\b|HLG/.test(flags),
+    hdr: /\bHDR10?\b|HLG/.test(flags),
     dolbyVision: /\\bDV\\b|DOLBY.?VISION/.test(flags),
     hevc: /HEVC|H\\.?265|X265/.test(flags)
   }
@@ -71,9 +71,9 @@ function normalizeItem(value: unknown, index: number): TorrentResult | null {
   }
 }
 function parseTorznab(xml: string): TorrentResult[] {
-  const items = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || []
+  const items = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || []
   return items.map((item, index) => {
-    const attrs = [...item.matchAll(/<attr\\s+name=["']([^"']+)["']\\s+value=["']([^"']*)["']\\s*\\/?>/gi)]
+    const attrs = [...item.matchAll(/<attr\s+name=["']([^"']+)["']\s+value=["']([^"']*)["']\s*\/?>/gi)]
     const attr = (name: string) => attrs.find((entry) => entry[1].toLowerCase() === name.toLowerCase())?.[2] || ''
     const enclosure = item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] || ''
     return normalizeItem({
@@ -109,6 +109,7 @@ export async function searchJacRed(query: string, configuredBaseUrl?: string, co
   for (const attempt of attempts) {
     const url = new URL(attempt.path, base)
     Object.entries(attempt.params).forEach(([name, value]) => url.searchParams.set(name, value))
+    if (key) url.searchParams.set('apikey', key)
     try {
       const response = await request(url, key)
       if (!response.ok) { errors.push('HTTP ' + response.status); continue }
