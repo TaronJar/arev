@@ -304,6 +304,19 @@ export default function HomeView() {
   }, [])
 
   useEffect(() => {
+    if (localStorage.getItem('arev:servers')) return
+    void window.arev.getServerSettings().then((saved) => {
+      setServerSettings({
+        jacRedUrl: saved.jacRedUrl || defaultServers.jacRedUrl,
+        jacRedApiKey: saved.jacRedApiKey || '',
+        torrServerUrl: saved.torrServerUrl || defaultServers.torrServerUrl,
+        torrServerUsername: saved.torrServerUsername || '',
+        torrServerPassword: saved.torrServerPassword || ''
+      })
+    }).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
     const container = scrollContainerRef.current
     if (!container) return
     const onScroll = () => setScrolled(container.scrollTop > 24)
