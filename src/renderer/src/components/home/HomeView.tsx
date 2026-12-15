@@ -14,7 +14,7 @@ import {
   Square,
   X as CloseIcon
 } from 'lucide-react'
-import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
+import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbMedia } from '../../../../shared/tmdb'
 import type { TorrentResult } from '../../../../shared/jacred'
 import './home.css'
 
@@ -23,7 +23,7 @@ const backdropUrl = (path?: string | null) => path ? IMAGE_BASE + 'original' + p
 const cardUrl = (path?: string | null) => path ? IMAGE_BASE + 'w500' + path : ''
 
 type Shelf = {
-  id: string
+  id: TmdbCategoryId
   title: string
   items: TmdbMedia[]
 }
@@ -79,7 +79,7 @@ function MovieCard({ item, onSelect, origin, onActivate }: {
   )
 }
 
-function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void }) {
+function MovieRow({ shelf, onSelect, onViewAll }: { shelf: Shelf; onSelect: (item: TmdbMedia) => void; onViewAll: (shelf: Shelf) => void }) {
   const railRef = useRef<HTMLDivElement>(null)
 
   const getHoverOrigin = (event: MouseEvent<HTMLButtonElement> | FocusEvent<HTMLButtonElement>): HoverOrigin => {
@@ -110,9 +110,12 @@ function MovieRow({ shelf, onSelect }: { shelf: Shelf; onSelect: (item: TmdbMedi
     <section className="movie-row">
       <div className="movie-row__heading">
         <h2>{shelf.title}</h2>
-        <div className="movie-row__arrows">
+        <div className="movie-row__heading-actions">
+          <button className="movie-row__view-all" onClick={() => onViewAll(shelf)}>Смотреть всё <ChevronRight size={15} /></button>
+          <div className="movie-row__arrows">
           <button aria-label="Прокрутить влево" onClick={() => move(-1)}><ChevronLeft /></button>
           <button aria-label="Прокрутить вправо" onClick={() => move(1)}><ChevronRight /></button>
+          </div>
         </div>
       </div>
       <div className="movie-row__viewport">
@@ -157,6 +160,13 @@ export default function HomeView() {
   const [heroIndex, setHeroIndex] = useState(0)
   const [heroHovered, setHeroHovered] = useState(false)
   const [previousHeroIndex, setPreviousHeroIndex] = useState<number | null>(null)
+  const [activeCategory, setActiveCategory] = useState<{ id: TmdbCategoryId; title: string } | null>(null)
+  const [categoryItems, setCategoryItems] = useState<TmdbMedia[]>([])
+  const [categoryPage, setCategoryPage] = useState(0)
+  const [categoryHasMore, setCategoryHasMore] = useState(true)
+  const [categoryLoading, setCategoryLoading] = useState(false)
+  const [categoryError, setCategoryError] = useState('')
+  const categoryRequestId = useRef(0)
   const [selected, setSelected] = useState<TmdbMedia | null>(null)
   const [details, setDetails] = useState<TmdbDetails | null>(null)
   const [detailsLoading, setDetailsLoading] = useState(false)
@@ -275,6 +285,51 @@ export default function HomeView() {
       .filter((shelf) => shelf.items.length > 0)
   }, [shelves, search, heroSlideKeys])
 
+  const loadCategoryPage = async (category: TmdbCategoryId, page: number, append: boolean) => {
+    const requestId = ++categoryRequestId.current
+    setCategoryLoading(true)
+    setCategoryError('')
+    try {
+      const items = await window.arev.getTmdbCategory(category, page)
+      if (requestId !== categoryRequestId.current) return
+      setCategoryItems((current) => {
+        if (!append) return items
+        const known = new Set(current.map((item) => `${item.media_type || (item.name ? 'tv' : 'movie')}:${item.id}`))
+        return [...current, ...items.filter((item) => {
+          const key = `${item.media_type || (item.name ? 'tv' : 'movie')}:${item.id}`
+          if (known.has(key)) return false
+          known.add(key)
+          return true
+        })]
+      })
+      setCategoryPage(page)
+      setCategoryHasMore(items.length >= 20 && page < 500)
+    } catch (cause) {
+      if (requestId !== categoryRequestId.current) return
+      setCategoryError(cause instanceof Error ? cause.message : 'Не удалось загрузить категорию.')
+    } finally {
+      if (requestId === categoryRequestId.current) setCategoryLoading(false)
+    }
+  }
+
+  const openCategory = (shelf: Shelf, fromHistory = false) => {
+    if (!fromHistory) {
+      window.history.pushState({ arevCategory: { id: shelf.id, title: shelf.title } }, '', `#/category/${shelf.id}`)
+    }
+    setActiveCategory({ id: shelf.id, title: shelf.title })
+    setCategoryItems([])
+    setCategoryPage(0)
+    setCategoryHasMore(true)
+    setCategoryError('')
+    if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0
+    void loadCategoryPage(shelf.id, 1, false)
+  }
+
+  const loadMoreCategory = () => {
+    if (!activeCategory || categoryLoading || !categoryHasMore) return
+    void loadCategoryPage(activeCategory.id, categoryPage + 1, true)
+  }
+
   const openDetails = async (item: TmdbMedia, fromHistory = false) => {
     const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
     if (!fromHistory) window.history.pushState({ arevDetails: item }, '', `#/details/${mediaType}/${item.id}`)
@@ -330,11 +385,19 @@ export default function HomeView() {
 
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
-      const item = (event.state as { arevDetails?: TmdbMedia } | null)?.arevDetails
+      const state = event.state as { arevDetails?: TmdbMedia; arevCategory?: { id: TmdbCategoryId; title: string } } | null
+      const item = state?.arevDetails
       if (item) {
         void openDetails(item, true)
         return
       }
+      if (state?.arevCategory) {
+        openCategory(state.arevCategory, true)
+        return
+      }
+      categoryRequestId.current += 1
+      setActiveCategory(null)
+      setCategoryItems([])
       detailsRequestId.current += 1
       setSelected(null)
       setDetails(null)
@@ -511,7 +574,25 @@ export default function HomeView() {
 
             <div className="home-content">
               {error && <div className="inline-error">{error} <button onClick={() => void loadHome(true)}>Обновить</button></div>}
-              {visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.id} shelf={shelf} onSelect={(item) => void openDetails(item)} />) : (
+              {activeCategory ? (
+                <section className="category-page">
+                  <div className="category-page__heading">
+                    <button className="category-page__back" onClick={() => window.history.back()}><ChevronLeft size={18} /> Назад</button>
+                    <h1>{activeCategory.title}</h1>
+                    <span>{categoryItems.length ? `${categoryItems.length} материалов` : ''}</span>
+                  </div>
+                  {categoryError && <div className="inline-error">{categoryError} <button onClick={() => void loadCategoryPage(activeCategory.id, categoryPage || 1, categoryPage > 0)}>Повторить</button></div>}
+                  <div className="category-grid">
+                    {categoryItems.map((item) => (
+                      <MovieCard key={`${item.media_type || (item.name ? 'tv' : 'movie')}:${item.id}`} item={item} onSelect={(entry) => void openDetails(entry)} origin="center" onActivate={() => undefined} />
+                    ))}
+                  </div>
+                  {categoryLoading && <div className="category-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем материалы</div>}
+                  {!categoryLoading && categoryHasMore && <button className="category-page__load-more" onClick={loadMoreCategory}>Показать ещё</button>}
+                  {!categoryLoading && !categoryHasMore && categoryItems.length > 0 && <p className="category-page__end">Больше материалов нет</p>}
+                  {!categoryLoading && !categoryError && !categoryItems.length && <p className="category-page__end">В этой категории пока нет материалов</p>}
+                </section>
+              ) : visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.id} shelf={shelf} onSelect={(item) => void openDetails(item)} onViewAll={openCategory} />) : (
                 <div className="empty-search">Ничего не найдено по запросу «{search}»</div>
               )}
             </div>
