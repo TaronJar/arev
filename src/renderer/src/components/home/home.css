@@ -480,10 +480,11 @@ button { color: inherit; }
   opacity: 0;
   transform: translateY(-4px);
   cursor: pointer;
-  transition: opacity .18s ease, transform .18s ease, background .18s ease;
+  transition: opacity .18s ease, transform .18s ease, background .18s ease, top .18s ease;
 }
-.movie-card-wrap:hover .movie-card__save,
+ .movie-card-wrap:hover .movie-card__save,
 .movie-card-wrap:focus-within .movie-card__save {
+  top: 36px;
   opacity: 1;
   transform: translateY(0);
 }
