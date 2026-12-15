@@ -109,13 +109,13 @@ function MovieRow({ shelf, onSelect, onViewAll }: { shelf: Shelf; onSelect: (ite
   return (
     <section className="movie-row">
       <div className="movie-row__heading">
-        <h2>{shelf.title}</h2>
-        <div className="movie-row__heading-actions">
+        <div className="movie-row__heading-title">
+          <h2>{shelf.title}</h2>
           <button className="movie-row__view-all" onClick={() => onViewAll(shelf)}>Смотреть всё</button>
-          <div className="movie-row__arrows">
+        </div>
+        <div className="movie-row__arrows">
           <button aria-label="Прокрутить влево" onClick={() => move(-1)}><ChevronLeft /></button>
           <button aria-label="Прокрутить вправо" onClick={() => move(1)}><ChevronRight /></button>
-          </div>
         </div>
       </div>
       <div className="movie-row__viewport">
