@@ -91,7 +91,7 @@ function parseTorznab(xml: string): TorrentResult[] {
       magnet: xmlTag(item, 'magneturl') || attr('magneturl') || (enclosure.startsWith('magnet:') ? enclosure : ''),
       size: attr('size') || xmlTag(item, 'size'),
       seeders: attr('seeders'), peers: attr('peers'),
-      tracker: attr('tracker') || xmlTag(item, 'jackettindexer'),
+      tracker: attr('tracker') || attr('indexer') || xmlTag(item, 'jackettindexer'),
       category: xmlTag(item, 'category'),
       info: { voices: attr('voices'), quality: attr('quality'), videotype: attr('videotype') }
     }, index)
@@ -105,7 +105,7 @@ async function request(url: URL, apiKey: string): Promise<Response> {
 export async function searchJacRed(query: string, configuredBaseUrl?: string, configuredApiKey = ''): Promise<TorrentResult[]> {
   const q = query.trim()
   if (!q) return []
-  const base = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\\/+$/, '')
+  const base = (configuredBaseUrl || process.env.AREV_JACRED_URL || 'https://jac.red').replace(/\/+$/, '')
   const key = configuredApiKey.trim() || process.env.AREV_JACRED_API_KEY?.trim() || ''
   const attempts = [
     { path: '/api/v1.0/torrents', params: { query: q } },
