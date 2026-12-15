@@ -478,7 +478,7 @@ export default function HomeView() {
   const selectedKey = selected ? `${selected.media_type === 'tv' || selected.name ? 'tv' : 'movie'}:${selected.id}` : ''
   const isSaved = Boolean(selectedKey && savedItems.includes(selectedKey))
   const mediaType: 'movie' | 'tv' = selected && (selected.media_type === 'tv' || Boolean(selected.name)) ? 'tv' : 'movie'
-  const mediaDetails = details || selected
+  const mediaDetails = details || selected!
   const ageRating = certification(details, mediaType)
   const trailer = details?.videos?.results?.find((video) => video.site === 'YouTube' && video.type === 'Trailer' && video.key)
   const director = details?.credits?.crew?.find((person) => person.job === 'Director') || details?.credits?.crew?.find((person) => person.job === 'Creator')
