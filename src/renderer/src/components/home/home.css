@@ -445,3 +445,6 @@ button { color: inherit; }
   .details-cast-card { flex-basis: 112px; width: 112px; }
   .details-cast-card img, .details-cast-card__placeholder { width: 112px; height: 150px; }
 }
+
+/* Keep the fixed Arev title bar above the full-screen details page. */
+.details-page { z-index: 10; }
