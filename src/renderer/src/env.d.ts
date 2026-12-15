@@ -1,5 +1,5 @@
 import type { TorrentResult } from '../../shared/jacred'
-import type { TmdbDetails, TmdbHomeData, TmdbMedia } from '../../shared/tmdb'
+import type { TmdbCategoryId, TmdbDetails, TmdbHomeData, TmdbMedia } from '../../shared/tmdb'
 
 export interface PlayerStatsSnapshot {
   video: { codec: unknown; decoder: unknown; width: unknown; height: unknown; fps: unknown; bitrate: unknown; pixelFormat: unknown; primaries: unknown; transfer: unknown; matrix: unknown }
@@ -18,6 +18,7 @@ declare global {
       toggleMaximizeWindow: () => Promise<boolean>
       closeWindow: () => Promise<void>
       getTmdbHome: (forceRefresh?: boolean) => Promise<TmdbHomeData>
+      getTmdbCategory: (category: TmdbCategoryId, page: number) => Promise<TmdbMedia[]>
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
       getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbMedia[]>
       searchTorrents: (query: string) => Promise<TorrentResult[]>
