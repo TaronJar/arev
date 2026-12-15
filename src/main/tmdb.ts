@@ -115,6 +115,9 @@ export async function getTmdbCategory(category: TmdbCategoryId, page: number): P
     mediaType = kind
     path = `discover/${kind}?with_genres=${genreId}&sort_by=popularity.desc&page=${page}`
   } else {
+    if (category !== 'trending' && category !== 'movies' && category !== 'tv') {
+      throw new Error('Неизвестная категория TMDB.')
+    }
     const paths: Record<'trending' | 'movies' | 'tv', string> = {
       trending: `trending/all/day?page=${page}`,
       movies: `movie/popular?page=${page}`,
