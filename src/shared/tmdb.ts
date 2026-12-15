@@ -34,6 +34,8 @@ export interface TmdbHomeRow {
   items: TmdbMedia[]
 }
 
+export type TmdbCategoryId = 'trending' | 'movies' | 'tv'
+
 export interface TmdbHomeData {
   rows: TmdbHomeRow[]
   updatedAt: number
