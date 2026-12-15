@@ -101,7 +101,7 @@ export async function getTmdbDetails(id: number, mediaType: 'movie' | 'tv'): Pro
     throw new Error('Некорректный идентификатор фильма или сериала.')
   }
 
-  return request<TmdbDetails>(`${mediaType}/${id}?append_to_response=credits,videos,recommendations,release_dates,content_ratings`)
+  return request<TmdbDetails>(`${mediaType}/${id}?append_to_response=credits,videos,recommendations,${mediaType === 'movie' ? 'release_dates' : 'content_ratings'}`)
 }
 
 export async function getTmdbSeason(id: number, seasonNumber: number): Promise<TmdbSeasonDetails> {
