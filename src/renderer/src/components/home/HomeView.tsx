@@ -106,7 +106,7 @@ function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onTogg
             src={cardUrl(imagePath)}
             alt=""
             loading="lazy"
-            onLoad={() => setImageLoaded(true)
+            onLoad={() => setImageLoaded(true)}
             onError={() => setImageFailed(true)}
           />
         ) : (
