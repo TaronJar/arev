@@ -8,7 +8,7 @@ export interface PlayerStatsSnapshot {
   cache: { duration: unknown; speed: unknown; buffering: unknown; paused: unknown; details: unknown }
   frames: { decoderDropped: unknown; dropped: unknown; outputDropped: unknown }
   render: { backend: string; adapter: string | null; sharedTexture: boolean; hdrSupported: boolean; initialized: boolean } | null
-  torrServer: { connected: boolean; status: number | null }
+  torrServer: { connected: boolean; status: number | null; peers: number | null }
 }
 
 declare global {
