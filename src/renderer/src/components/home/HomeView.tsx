@@ -638,12 +638,6 @@ export default function HomeView() {
         >
           <section className={`details-page__content${detailsClosing ? ' details-page__content--closing' : ''}`} aria-label={mediaTitle(selected)}>
             <button className="details-page__content__close" onClick={closeDetails} aria-label="Закрыть"><X /></button>
-            <div
-              className="details-page__content__image"
-              style={(details?.backdrop_path || selected.backdrop_path) ? {
-                backgroundImage: `linear-gradient(0deg, rgba(20,20,20,.98) 0%, rgba(20,20,20,.2) 78%, rgba(20,20,20,.08) 100%), url("${backdropUrl(details?.backdrop_path || selected.backdrop_path)}")`
-              } : undefined}
-            />
             <div className="details-page__content__body">
               {detailsLoading && <div className="details-loading"><LoaderCircle className="spin" /> Загружаем информацию</div>}
               <div className="details-page__content__heading">
