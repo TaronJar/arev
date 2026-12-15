@@ -594,3 +594,30 @@ button { color: inherit; }
   .my-list-grid .movie-card-wrap { width: 100%; }
   .movie-card__save { opacity: 1; transform: none; }
 }
+
+
+/* Fast transitions, image fade-in and glass loading skeletons. */
+.details-page--enter { animation: arev-page-enter 200ms ease-out both; will-change: opacity, transform; }
+@keyframes arev-page-enter { from { opacity: 0; transform: translate3d(0,10px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+.main-nav__item { transition: color 160ms ease, opacity 160ms ease; }
+.app-scroll-container > main { animation: arev-tab-crossfade 160ms ease-out both; }
+@keyframes arev-tab-crossfade { from { opacity: .72; } to { opacity: 1; } }
+.movie-card__visual img, .details-episode > img, .details-cast-card img, .details-recommendation-card img { opacity: 0; transition: opacity 220ms ease-out; }
+.movie-card__visual img.is-loaded, .details-episode > img.is-loaded, .details-cast-card img.is-loaded, .details-recommendation-card img.is-loaded { opacity: 1; }
+.movie-card__image-skeleton, .skeleton-card, .hero--loading, .details-skeleton > span {
+ background: rgba(255,255,255,.05);
+ background-image: linear-gradient(100deg,transparent 20%,rgba(255,255,255,.055) 42%,transparent 64%);
+ background-size: 220% 100%; animation: arev-skeleton-shimmer 1.25s ease-in-out infinite;
+}
+@keyframes arev-skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+.hero--loading { overflow: hidden; } .hero--loading .hero__loading-glow { display: none; }
+.details-skeleton { display: grid; gap: 10px; width: min(520px,70%); margin-top: 16px; }
+.details-skeleton > span { display: block; height: 12px; border-radius: 5px; }
+.details-skeleton > span:nth-child(2) { width: 78%; } .details-skeleton > span:nth-child(3) { width: 54%; }
+.details-skeleton--episodes { width: 100%; } .details-skeleton--episodes > span { height: 74px; }
+.details-skeleton--cards { display: flex; width: 100%; }
+.details-skeleton--cards > span { flex: 0 0 var(--poster-card-width); height: calc(var(--poster-card-width) * 1.5); border-radius: 5px; }
+@media (prefers-reduced-motion: reduce) {
+ .details-page--enter, .app-scroll-container > main, .movie-card__image-skeleton, .skeleton-card, .hero--loading, .details-skeleton > span { animation: none !important; }
+ .movie-card__visual img, .details-episode > img, .details-cast-card img, .details-recommendation-card img { transition: none !important; }
+}
