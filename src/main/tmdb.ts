@@ -78,6 +78,7 @@ async function loadRow(
 }
 
 export async function getTmdbHome(forceRefresh = false): Promise<TmdbHomeData> {
+  if (forceRefresh) responseCache.clear()
   if (!forceRefresh && cachedHome && Date.now() - cachedHome.updatedAt < CACHE_TTL) {
     return cachedHome
   }
