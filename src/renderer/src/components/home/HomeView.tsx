@@ -554,51 +554,55 @@ export default function HomeView() {
           </div>
         ) : (
           <>
-            <section
-              className={`hero${heroHovered || selected || searchFocused || search.trim() ? ' hero--paused' : ''}`}
-              onMouseEnter={() => setHeroHovered(true)}
-              onMouseLeave={() => setHeroHovered(false)}
-            >
-              {hero && (
-                <>
-                  <div
-                    className="hero__backdrop"
-                    style={{ backgroundImage: `url("${backdropUrl(previousHeroIndex !== null ? heroSlides[previousHeroIndex]?.backdrop_path : hero.backdrop_path)}")` }}
-                  />
-                  {previousHeroIndex !== null && (
+            {!activeCategory && (
+              <section
+                className={`hero${heroHovered || selected || searchFocused || search.trim() ? ' hero--paused' : ''}`}
+                onMouseEnter={() => setHeroHovered(true)}
+                onMouseLeave={() => setHeroHovered(false)}
+              >
+                {hero && (
+                  <>
                     <div
-                      key={activeHeroIndex}
-                      className="hero__backdrop hero__backdrop--incoming"
-                      style={{ backgroundImage: `url("${backdropUrl(hero.backdrop_path)}")` }}
+                      className="hero__backdrop"
+                      style={{ backgroundImage: `url("${backdropUrl(previousHeroIndex !== null ? heroSlides[previousHeroIndex]?.backdrop_path : hero.backdrop_path)}")` }}
                     />
-                  )}
-                </>
-              )}
-              <div className="hero__content" key={hero?.id ?? 'hero-empty'}>
-                <h1>{hero ? mediaTitle(hero) : 'Откройте для себя кино'}</h1>
-                <p>{hero?.overview || 'Большая коллекция фильмов и сериалов. Найдите историю, которую захочется посмотреть.'}</p>
-                <div className="hero__actions">
-                  {hero && <button className="hero-button hero-button--light" onClick={() => void openDetails(hero)}><Play size={19} fill="currentColor" /> Смотреть</button>}
-                  {hero && <button className="hero-button hero-button--muted" onClick={() => void openDetails(hero)}><Info size={19} /> Подробнее</button>}
-                </div>
-              </div>
-              {heroSlides.length > 1 && (
-                <>
-                  <div className="hero__indicators" aria-label="Слайды баннера">
-                    {heroSlides.map((slide, index) => (
-                      <button
-                        key={slide.id}
-                        className={`hero__indicator${index === activeHeroIndex ? ' hero__indicator--active' : ''}`}
-                        aria-label={`Показать слайд ${index + 1}: ${mediaTitle(slide)}`}
-                        aria-current={index === activeHeroIndex ? 'true' : undefined}
-                        onClick={() => changeHero(index)}
-                      >
-                      </button>
-                    ))}
+                    {previousHeroIndex !== null && (
+                      <div
+                        key={activeHeroIndex}
+                        className="hero__backdrop hero__backdrop--incoming"
+                        style={{ backgroundImage: `url("${backdropUrl(hero.backdrop_path)}")` }}
+                      />
+                    )}
+                  </>
+                )}
+                <div className="hero__content" key={hero?.id ?? 'hero-empty'}>
+                  <h1>{hero ? mediaTitle(hero) : 'Откройте для себя кино'}</h1>
+                  <p>{hero?.overview || 'Большая коллекция фильмов и сериалов. Найдите историю, которую захочется посмотреть.'}</p>
+                  <div className="hero__actions">
+                    {hero && <button className="hero-button hero-button--light" onClick={() => void openDetails(hero)}><Play size={19} fill="currentColor" /> Смотреть</button>}
+                    {hero && <button className="hero-button hero-button--muted" onClick={() => void openDetails(hero)}><Info size={19} /> Подробнее</button>}
                   </div>
-                </>
-              )}
-            </section>
+                </div>
+                {heroSlides.length > 1 && (
+                  <>
+                    <div className="hero__indicators" aria-label="Слайды баннера">
+                      {heroSlides.map((slide, index) => (
+                        <button
+                          key={slide.id}
+                          className={`hero__indicator${index === activeHeroIndex ? ' hero__indicator--active' : ''}`}
+                          aria-label={`Показать слайд ${index + 1}: ${mediaTitle(slide)}`}
+                          aria-current={index === activeHeroIndex ? 'true' : undefined}
+                          onClick={() => changeHero(index)}
+                        >
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            <div className={`home-content${activeCategory ? ' home-content--category' : ''}`}>
 
             <div className={`home-content${activeCategory ? ' home-content--category' : ''}`}>
               {error && <div className="inline-error">{error} <button onClick={() => void loadHome(true)}>Обновить</button></div>}
