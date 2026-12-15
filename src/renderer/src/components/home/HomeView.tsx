@@ -87,17 +87,26 @@ function MovieCard({ item, onSelect, origin, onActivate, isSaved = false, onTogg
     <button
       className={`movie-card movie-card--origin-${origin}`}
       onClick={() => onSelect(item)}
-      onPointerEnter={onActivate}
-      onFocus={onActivate}
+      onPointerEnter={(event) => {
+        onActivate(event)
+        const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
+        void window.arev.getTmdbDetails(item.id, mediaType).catch(() => undefined)
+      }}
+      onFocus={(event) => {
+        onActivate(event)
+        const mediaType = item.media_type === 'tv' || item.name ? 'tv' : 'movie'
+        void window.arev.getTmdbDetails(item.id, mediaType).catch(() => undefined)
+      }}
     >
       <div className="movie-card__visual">
         {!imageLoaded && !imageFailed && <span className="movie-card__image-skeleton" />}
         {imagePath && !imageFailed ? (
           <img
+            className={imageLoaded ? 'is-loaded' : ''}
             src={cardUrl(imagePath)}
             alt=""
             loading="lazy"
-            onLoad={() => setImageLoaded(true)}
+            onLoad={() => setImageLoaded(true)
             onError={() => setImageFailed(true)}
           />
         ) : (
@@ -195,6 +204,7 @@ export default function HomeView() {
   const [searchFocused, setSearchFocused] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const tabScrollPositions = useRef<Record<'home' | 'movies' | 'tv' | 'list', number>>({ home: 0, movies: 0, tv: 0, list: 0 })
   const [heroIndex, setHeroIndex] = useState(0)
   const [heroHovered, setHeroHovered] = useState(false)
   const [previousHeroIndex, setPreviousHeroIndex] = useState<number | null>(null)
@@ -662,6 +672,8 @@ export default function HomeView() {
               ['list', 'Мой список']
             ] as const).map(([tab, title]) => (
               <button key={tab} className={`main-nav__item${activeTab === tab ? ' main-nav__item--active' : ''}`} aria-current={activeTab === tab ? 'page' : undefined} onClick={() => {
+                const container = scrollContainerRef.current
+                if (container) tabScrollPositions.current[activeTab] = container.scrollTop
                 setActiveTab(tab)
                 setActiveCategory(null)
                 setSearch('')
@@ -669,7 +681,9 @@ export default function HomeView() {
                 setDetails(null)
                 setSimilar([])
                 setTorrentResults([])
-                if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0
+                window.requestAnimationFrame(() => {
+                  if (container) container.scrollTop = tabScrollPositions.current[tab]
+                })
               }}>{title}</button>
             ))}
           </nav>
@@ -802,7 +816,7 @@ export default function HomeView() {
                   {!categoryLoading && !categoryError && !categoryItems.length && <p className="category-page__end">В этой категории пока нет материалов</p>}
                 </section>
               ) : browseLoading && activeTab !== 'home' && !catalogData ? (
-                <div className="my-list-page__empty"><LoaderCircle className="spin" size={24} /> Загружаем каталог</div>
+                <div className="home-content home-content--loading">{['Популярное', 'Подборка', 'Ещё интересное'].map((title) => <SkeletonRow key={title} title={title} />)}</div>
               ) : browseError && !catalogData ? (
                 <div className="home-error"><h2>Не удалось загрузить каталог</h2><p>{browseError}</p><button onClick={() => setBrowseMediaType(null)}>Повторить</button></div>
               ) : visibleShelves.length ? visibleShelves.map((shelf) => <MovieRow key={shelf.title} shelf={shelf} onSelect={(item) => void openDetails(item)} onViewAll={openCategory} savedKeys={savedKeys} onToggleSaved={toggleSavedItem} />) : (
@@ -815,7 +829,7 @@ export default function HomeView() {
       </div>
 
       {selected && (
-        <div className="details-page" key={selected.id + ':' + mediaType}>
+        <div className="details-page details-page--enter" key={selected.id + ':' + mediaType}>
           <section className="details-page__content" aria-label={mediaTitle(selected)}>
             <div className="details-page__hero" style={mediaDetails.backdrop_path ? { backgroundImage: 'linear-gradient(90deg, rgba(20,20,20,.96) 0%, rgba(20,20,20,.78) 38%, rgba(20,20,20,.18) 100%), linear-gradient(0deg, #141414 0%, rgba(20,20,20,0) 65%), url("' + backdropUrl(mediaDetails.backdrop_path) + '")' } : undefined}>
               <button className="details-page__back" onClick={closeDetails}><ArrowLeft size={17} /> Назад</button>
@@ -836,7 +850,7 @@ export default function HomeView() {
                   {trailer && <a className="details-action details-action--glass" href={'https://www.youtube.com/watch?v=' + trailer.key} target="_blank" rel="noreferrer"><Play size={16} /> Трейлер</a>}
                   <button className="details-action details-action--glass" onClick={toggleSaved}>{isSaved ? <BookmarkCheck size={17} /> : <BookmarkPlus size={17} />}{isSaved ? 'В моём списке' : '+ В мой список'}</button>
                 </div>
-                {detailsLoading && <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем информацию</div>}
+                {detailsLoading && <div className="details-skeleton" aria-label="Загрузка информации"><span /><span /><span /></div>}
                 {detailsError && <p className="details-error">{detailsError}</p>}
                 {torrentError && <p className="details-error">{torrentError}</p>}
                 {torrentResults.length > 0 && <div className="details-torrents"><h3>Выберите раздачу</h3>{torrentResults.map((torrent) => <button className="details-torrent" key={torrent.id} onClick={() => void playSelectedTorrent(torrent)} disabled={torrentLoading || !torrent.magnetUri}><span className="details-torrent__main"><strong>{torrent.title}</strong><small>{torrent.tracker || torrent.category || 'Источник'} · {torrent.size ? (torrent.size / 1024 ** 3).toFixed(2) + ' ГБ' : 'Размер неизвестен'}</small></span><span className="details-torrent__seeders">{torrent.seeders} сидов</span></button>)}</div>}
@@ -849,7 +863,7 @@ export default function HomeView() {
                   {mediaType === 'tv' && seasons.length > 0 ? (
                     <section className="details-section details-episodes">
                       <div className="details-section__heading"><h2>Серии</h2><select value={selectedSeason ?? seasons.find((season) => season.season_number > 0)?.season_number ?? seasons[0].season_number} onChange={(event) => void loadSeason(Number(event.target.value))}>{seasons.filter((season) => season.season_number >= 0).map((season) => <option key={season.id} value={season.season_number}>{season.name || 'Сезон ' + season.season_number}</option>)}</select></div>
-                      {seasonLoading && <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем серии</div>}
+                      {seasonLoading && <div className="details-skeleton details-skeleton--episodes"><span /><span /></div>}
                       {seasonError && <p className="details-error">{seasonError}</p>}
                       {seasonDetails?.episodes?.map((episode: TmdbEpisode) => <article className="details-episode" key={episode.id}>{episode.still_path ? <img src={stillUrl(episode.still_path)} alt="" loading="lazy" /> : <div className="details-episode__placeholder" />}<div className="details-episode__info"><div className="details-episode__heading"><strong>{episode.episode_number}. {episode.name}</strong>{episode.runtime ? <span>{episode.runtime} мин.</span> : null}</div><p>{episode.overview || 'Описание серии пока недоступно.'}</p></div></article>)}
                     </section>
@@ -858,7 +872,7 @@ export default function HomeView() {
                 <aside className="details-page__sidebar"><section className="details-section"><h2>Информация</h2><dl className="details-facts"><div><dt>Режиссёр</dt><dd>{director?.name || 'Не указан'}</dd></div><div><dt>В ролях</dt><dd>{mainCast.length ? mainCast.slice(0, 6).map((person) => person.name).join(', ') : 'Нет данных'}</dd></div><div><dt>Жанры</dt><dd>{details?.genres?.map((genre) => genre.name).join(', ') || 'Не указаны'}</dd></div><div><dt>Страна</dt><dd>{details?.production_countries?.map((country) => country.name).join(', ') || 'Не указана'}</dd></div></dl></section></aside>
               </div>
               {mainCast.length > 0 && <section className="details-section details-cast"><h2>Актёры</h2><div className="details-cast__rail">{mainCast.map((person) => <article className="details-cast-card" key={person.id}>{person.profile_path ? <img src={profileUrl(person.profile_path)} alt="" loading="lazy" /> : <div className="details-cast-card__placeholder" />}<strong>{person.name}</strong><span>{person.character || 'В ролях'}</span></article>)}</div></section>}
-              <section className="details-section details-recommendations"><h2>Рекомендации</h2>{similarLoading ? <div className="details-page__loading"><LoaderCircle className="spin" size={18} /> Загружаем рекомендации</div> : similarError ? <p className="details-error">{similarError}</p> : similar.length ? <div className="details-recommendations__rail">{similar.map((item) => <button className="details-recommendation-card" key={(item.media_type || mediaType) + ':' + item.id} onClick={() => void openDetails(item)}>{item.poster_path ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" /> : <span className="details-recommendation-card__placeholder">{mediaTitle(item)}</span>}<strong>{mediaTitle(item)}</strong><span>{releaseYear(item)}{item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : ''}</span></button>)}</div> : <p className="details-page__empty">Рекомендаций пока нет.</p>}</section>
+              <section className="details-section details-recommendations"><h2>Рекомендации</h2>{similarLoading ? <div className="details-skeleton details-skeleton--cards"><span /><span /><span /><span /></div> : similarError ? <p className="details-error">{similarError}</p> : similar.length ? <div className="details-recommendations__rail">{similar.map((item) => <button className="details-recommendation-card" key={(item.media_type || mediaType) + ':' + item.id} onClick={() => void openDetails(item)}>{item.poster_path ? <img src={cardUrl(item.poster_path)} alt="" loading="lazy" /> : <span className="details-recommendation-card__placeholder">{mediaTitle(item)}</span>}<strong>{mediaTitle(item)}</strong><span>{releaseYear(item)}{item.vote_average ? ' · ★ ' + item.vote_average.toFixed(1) : ''}</span></button>)}</div> : <p className="details-page__empty">Рекомендаций пока нет.</p>}</section>
             </div>
           </section>
         </div>
