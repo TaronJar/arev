@@ -13,7 +13,7 @@ function num(value: unknown): number {
   const raw = str(value).replace(/,/g, '.')
   const parsed = Number(raw)
   if (Number.isFinite(parsed) && parsed > 0) return parsed
-  const match = raw.match(/^([\\d.]+)\\s*(B|KB|MB|GB|TB)$/i)
+  const match = raw.match(/^([\d.]+)\s*(B|KB|MB|GB|TB)$/i)
   if (!match) return 0
   const units: Record<string, number> = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 }
   return Number(match[1]) * units[match[2].toUpperCase()]
