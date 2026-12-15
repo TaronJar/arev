@@ -280,6 +280,7 @@ export default function HomeView() {
   const [playerHudVisible, setPlayerHudVisible] = useState(true)
   const [playerVolume, setPlayerVolume] = useState(100)
   const [playerSeek, setPlayerSeek] = useState(0)
+  const [isSeeking, setIsSeeking] = useState(false)
   const playerHideTimer = useRef<number | null>(null)
   const autoNextEpisode = useRef<string>('')
   const detailsRequestId = useRef(0)
@@ -784,7 +785,7 @@ export default function HomeView() {
         setPlayerStats(snapshot)
         const time = Number(snapshot.playback.time)
         const duration = Number(snapshot.playback.duration)
-        setPlayerSeek(Number.isFinite(time) ? time : 0)
+        if (!isSeeking) setPlayerSeek(Number.isFinite(time) ? time : 0)
         const volume = Number(snapshot.playback.volume)
         if (Number.isFinite(volume)) setPlayerVolume(volume)
         const episodeId = localStorage.getItem('arev:episode:' + torrentHash)
@@ -800,7 +801,7 @@ export default function HomeView() {
     void refresh()
     const interval = window.setInterval(() => void refresh(), 900)
     return () => { mounted = false; window.clearInterval(interval) }
-  }, [playerActive, torrentHash, torrentFiles])
+  }, [playerActive, torrentHash, torrentFiles, isSeeking])
 
   return (
     <div className="arev-home">
@@ -1060,7 +1061,7 @@ export default function HomeView() {
         <div className={'arev-player__hud' + (playerHudVisible ? ' is-visible' : '')}>
           <header><button onClick={() => void backFromPlayer()}><ArrowLeft size={18} /> Назад</button><strong>{(activeTorrent?.title || (selected ? mediaTitle(selected) : '')) + (torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash)) ? ' · ' + torrentFiles.find((file) => String(file.id) === localStorage.getItem('arev:episode:' + torrentHash))?.path : '')}</strong></header>
           <footer>
-            <div className="arev-player__timeline"><span>{formatTime(Number(playerStats?.playback.time) || 0)}</span><input type="range" min="0" max={Number(playerStats?.playback.duration) || 1} value={Math.min(playerSeek, Number(playerStats?.playback.duration) || 1)} onChange={(e) => setPlayerSeek(Number(e.target.value))} onMouseUp={() => void window.arev.seekPlayer(playerSeek)} /><span>{formatTime(Number(playerStats?.playback.duration) || 0)}</span></div>
+            <div className="arev-player__timeline"><span>{formatTime(Number(playerStats?.playback.time) || 0)}</span><input type="range" min="0" max={Number(playerStats?.playback.duration) || 1} value={Math.min(playerSeek, Number(playerStats?.playback.duration) || 1)} onPointerDown={() => setIsSeeking(true)} onChange={(e) => setPlayerSeek(Number(e.target.value))} onPointerUp={() => { setIsSeeking(false); void window.arev.seekPlayer(playerSeek) }} /><span>{formatTime(Number(playerStats?.playback.duration) || 0)}</span></div>
             <div className="arev-player__controls">
               <button onClick={() => void window.arev.togglePlayerPause()} aria-label="Пауза или воспроизведение">{playerStats?.playback.paused === true ? <Play fill="currentColor" /> : <Pause />}</button>
               <button onClick={() => void window.arev.seekPlayer(Math.max(0, (Number(playerStats?.playback.time) || 0) - 10))}>−10</button>
