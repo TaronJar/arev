@@ -29,7 +29,7 @@ contextBridge.exposeInMainWorld('arev', {
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
   getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-similar', id, mediaType),
   getTmdbSeason: (id: number, seasonNumber: number) => ipcRenderer.invoke('tmdb:get-season', id, seasonNumber),
-  searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
+  searchTorrents: (query: string, settings?: unknown) => ipcRenderer.invoke('jacred:search', query, settings),
   getServerSettings: () => ipcRenderer.invoke('servers:get-settings'),
   saveServerSettings: (settings: unknown) => ipcRenderer.invoke('servers:save-settings', settings),
   testTorrServer: (settings: unknown) => ipcRenderer.invoke('torrserver:test', settings),
