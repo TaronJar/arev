@@ -24,7 +24,7 @@ declare global {
       getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbDetails>
       getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => Promise<TmdbMedia[]>
       getTmdbSeason: (id: number, seasonNumber: number) => Promise<TmdbSeasonDetails>
-      searchTorrents: (query: string) => Promise<TorrentResult[]>
+      searchTorrents: (query: string, settings?: { baseUrl: string; apiKey: string }) => Promise<TorrentResult[]>
       getServerSettings: () => Promise<{ jacRedUrl: string; jacRedApiKey: string; torrServerUrl: string; torrServerUsername: string; torrServerPassword: string }>
       saveServerSettings: (settings: { jacRedUrl: string; jacRedApiKey: string; torrServerUrl: string; torrServerUsername: string; torrServerPassword: string }) => Promise<{ ok: boolean }>
       testTorrServer: (settings: { baseUrl: string; username: string; password: string }) => Promise<{ ok: boolean; response: string }>
