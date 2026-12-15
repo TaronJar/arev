@@ -575,7 +575,6 @@ export default function HomeView() {
                 </>
               )}
               <div className="hero__content" key={hero?.id ?? 'hero-empty'}>
-                <span className="hero__eyebrow">ВЫБОР AREV</span>
                 <h1>{hero ? mediaTitle(hero) : 'Откройте для себя кино'}</h1>
                 <p>{hero?.overview || 'Большая коллекция фильмов и сериалов. Найдите историю, которую захочется посмотреть.'}</p>
                 <div className="hero__actions">
