@@ -312,7 +312,7 @@ export default function HomeView() {
     }
   }
 
-  const openCategory = (shelf: Shelf, fromHistory = false) => {
+  const openCategory = (shelf: Pick<Shelf, 'id' | 'title'>, fromHistory = false) => {
     if (!fromHistory) {
       window.history.pushState({ arevCategory: { id: shelf.id, title: shelf.title } }, '', `#/category/${shelf.id}`)
     }
