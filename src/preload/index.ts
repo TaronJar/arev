@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('arev', {
   getTmdbCategory: (category: 'trending' | 'movies' | 'tv', page: number) => ipcRenderer.invoke('tmdb:get-category', category, page),
   getTmdbDetails: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-details', id, mediaType),
   getTmdbSimilar: (id: number, mediaType: 'movie' | 'tv') => ipcRenderer.invoke('tmdb:get-similar', id, mediaType),
+  getTmdbSeason: (id: number, seasonNumber: number) => ipcRenderer.invoke('tmdb:get-season', id, seasonNumber),
   searchTorrents: (query: string) => ipcRenderer.invoke('jacred:search', query),
   getJacRedSettings: () => ipcRenderer.invoke('jacred:get-settings'),
   saveJacRedSettings: (url: string) => ipcRenderer.invoke('jacred:save-settings', url),
