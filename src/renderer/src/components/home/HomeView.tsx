@@ -507,6 +507,7 @@ export default function HomeView() {
       if (previous.type === 'details') {
         setActiveCategory(null)
         void openDetails(previous.item, true)
+        window.requestAnimationFrame(() => { if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = previous.scrollTop })
       } else if (previous.type === 'category') {
         setSelected(null)
         setDetails(null)
@@ -527,17 +528,6 @@ export default function HomeView() {
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
-
-  useEffect(() => {
-    if (!activeCategory || selected) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && window.location.hash.startsWith('#/category/')) {
-        window.history.back()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeCategory, selected])
 
   useEffect(() => {
     if (!legacySavedKeys.length || legacyMigrationStarted.current) return
@@ -667,11 +657,11 @@ export default function HomeView() {
     }
     const scrollContainer = scrollContainerRef.current
     const previousOverflow = scrollContainer?.style.overflowY ?? ''
-    if (scrollContainer) scrollContainer.style.overflowY = 'hidden'
+    if (selected && scrollContainer) scrollContainer.style.overflowY = 'hidden'
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('mousedown', onMouseDown)
     return () => {
-      if (scrollContainer) scrollContainer.style.overflowY = previousOverflow
+      if (selected && scrollContainer) scrollContainer.style.overflowY = previousOverflow
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('mousedown', onMouseDown)
       if (detailsCloseTimer.current !== null) {
